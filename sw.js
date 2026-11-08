@@ -1,19 +1,26 @@
-const CACHE_NAME = 'lanraragi-modern-v1';
+const CACHE_NAME = 'lanraragi-modern-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/base.css',
   './css/components.css',
+  './css/drawer.css',
   './css/grid.css',
+  './css/views.css',
   './css/reader.css',
+  './css/reader-sheets.css',
   './css/search.css',
   './css/sidebar.css',
   './css/desktop.css',
   './js/api.js',
   './js/history.js',
   './js/search.js',
+  './js/taxonomy.js',
+  './js/drawer.js',
   './js/reader.js',
+  './js/reader-ui.js',
+  './js/library.js',
   './js/app.js',
   './js/desktop.js'
 ];
@@ -37,7 +44,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   // Network-first for dynamic API requests
   if (url.pathname.startsWith('/api/')) {
@@ -53,7 +62,8 @@ self.addEventListener('fetch', (event) => {
       if (cachedResponse) {
         fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
           }
         }).catch(() => {});
         return cachedResponse;

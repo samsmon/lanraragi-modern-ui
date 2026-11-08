@@ -39,8 +39,8 @@ flowchart TD
         Nginx["Nginx Reverse Proxy & HTTP Server<br/>(Alpine Linux Base)"]
         subgraph Static[" Static Asset Bundle "]
             HTML["index.html<br/>(Semantic DOM Structure)"]
-            CSS["Modular Stylesheets<br/>(css/base, components, reader, search)"]
-            JS["Modular ES6+ Scripts<br/>(js/api, app, reader, search, desktop)"]
+            CSS["Modular Stylesheets<br/>(css/base, components, drawer, grid, views, reader, reader-sheets, search, sidebar, desktop)"]
+            JS["Modular ES6+ Scripts<br/>(js/api, history, search, taxonomy, drawer, reader, reader-ui, library, app, desktop)"]
             SW["PWA Service Worker<br/>(sw.js · Offline Precache)"]
         end
     end
@@ -83,9 +83,9 @@ flowchart TD
         <li><strong>AMOLED Pure Black (<code>#000000</code>)</strong>: True-black theme designed for OLED displays, reducing power draw to zero on black pixels and preventing dark-room glare.</li>
         <li><strong>Adaptive Responsive Layout</strong>: Floating ergonomic bottom footbar for mobile one-handed reading; transforms into a sticky sidebar and top search bar on wide desktop viewports.</li>
         <li><strong>Seamless Dual-Page Spread</strong>: Automatic single-page or two-page spread rendering without unsightly center gaps, borders, or misalignment.</li>
-        <li><strong>Native Reading Flows</strong>: Instant toggle between Right-to-Left (manga) and Left-to-Right (manhwa/comics) with matching touch swipe gestures.</li>
+        <li><strong>Native Reading Flows</strong>: Instant toggle between Right-to-Left (manga), Left-to-Right (comics), and vertical Webtoon scroll mode with matching touch swipe gestures.</li>
         <li><strong>Thumbnail Overview Drawer</strong>: Visual page navigation drawer with lazy-loaded thumbnails for immediate jumping to specific chapters or scenes.</li>
-        <li><strong>Ergonomic Desktop Hotkeys</strong>: Full keyboard navigation for instant page turning (<code>J</code> / <code>K</code>), fullscreen (<code>F</code>), search jump, and modal dismissals.</li>
+        <li><strong>Ergonomic Reader Hotkeys</strong>: Keyboard navigation for page turning (<code>A</code> / <code>D</code>, <code>←</code> / <code>→</code>, <code>Space</code>, <code>PageUp</code> / <code>PageDown</code>) and modal dismissal (<code>Esc</code>).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -93,9 +93,9 @@ flowchart TD
       <ul>
         <li><strong>Shinobu Tag Autocomplete</strong>: Real-time search engine suggestions across namespaces (<code>artist:</code>, <code>series:</code>, <code>character:</code>, <code>group:</code>) with color-coded count badges.</li>
         <li><strong>Taxonomy Explorer</strong>: Deep navigation tab organizing library archives by authors, characters, tags, or publishers with quick-filter capabilities.</li>
-        <li><strong>Server-Synced Reading Progress</strong>: Automatic progress logging with resume indicators, history timeline view, and visual read badges on library cards.</li>
+        <li><strong>Server-Synced Reading Progress</strong>: Automatic progress logging across Paged and Webtoon modes with resume indicators, history timeline view, and visual read badges on library cards.</li>
         <li><strong>Progressive Web App (PWA)</strong>: Full web app manifest and Service Worker (<code>sw.js</code>) caching core assets for near-instant boot times and offline asset resilience.</li>
-        <li><strong>Modular Clean Architecture</strong>: Decomposed into atomic CSS and JavaScript modules adhering to strict anti-monolith file standards (< 300 lines per module).</li>
+        <li><strong>Modular Clean Architecture</strong>: Decomposed into atomic CSS and JavaScript modules adhering to strict anti-monolith file standards (&lt; 300 lines per module).</li>
         <li><strong>Turnkey Nginx Sidecar</strong>: Pre-configured reverse proxy container eliminating CORS configuration headaches on your primary server.</li>
       </ul>
     </td>
@@ -109,8 +109,8 @@ flowchart TD
 | Layer | Technology | Purpose |
 |---|---|---|
 | **Frontend UI** | Semantic HTML5 | High-performance, lightweight DOM structure |
-| **Styling** | Modular Native CSS | Decomposed component, grid, search, sidebar, and reader stylesheets |
-| **Logic & State** | Modular Vanilla JavaScript (ES6+) | Modern async API client, search controller, reader state machine |
+| **Styling** | Modular Native CSS | Decomposed base, component, drawer, grid, views, search, sidebar, desktop, and reader stylesheets |
+| **Logic & State** | Modular Vanilla JavaScript (ES6+) | Modern async API client, history, search, taxonomy, drawer, reader, and URL routing modules |
 | **Offline & PWA** | Service Worker + Cache API | Asset precaching, home screen installability, and fast repeat boots |
 | **Web Server / Proxy** | Nginx Alpine (Docker) | Low-footprint static web server and Zero-CORS upstream API proxy |
 | **Backend Core** | LANraragi (Mojolicious / Perl) | Upstream content management, archive extraction, and metadata DB |
@@ -186,14 +186,11 @@ The application is now accessible at `http://<your-server-ip>:8125`. Your origin
 
 | Key | Scope | Action |
 |---|---|---|
-| <kbd>J</kbd> or <kbd>→</kbd> | Reader | Turn to next page (or previous in RTL mode) |
-| <kbd>K</kbd> or <kbd>←</kbd> | Reader | Turn to previous page (or next in RTL mode) |
-| <kbd>F</kbd> | Reader | Toggle browser fullscreen mode |
-| <kbd>M</kbd> | Reader | Toggle Single Page / Double Page spread mode |
-| <kbd>Esc</kbd> | Global | Close reader modal, dismiss archive detail drawer, or clear search |
-| <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> | Global | Instant focus on the search input bar |
-| <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Global | Fast view switching: `1` Library · `2` Explore · `3` History |
-| <kbd>R</kbd> | Global | Open details drawer for a random archive |
+| <kbd>A</kbd> or <kbd>←</kbd> | Reader | Turn to next page in RTL mode (or previous page in LTR mode) |
+| <kbd>D</kbd> or <kbd>→</kbd> | Reader | Turn to previous page in RTL mode (or next page in LTR mode) |
+| <kbd>Space</kbd> or <kbd>PageDown</kbd> | Reader | Turn to next page |
+| <kbd>PageUp</kbd> | Reader | Turn to previous page |
+| <kbd>Esc</kbd> | Global / Reader | Close mobile reader settings, Pages Overview grid, archive detail drawer/modal, or reader |
 
 ---
 

@@ -6,10 +6,10 @@ let allDatabaseTags = [];
 async function preloadDatabaseTags() {
   if (allDatabaseTags.length > 0) return;
   try {
-    const res = await fetch("/api/database/stats");
+    const res = await fetch(API.STATS);
     const data = await res.json();
-    // Exclude source URLs and date_added
-    allDatabaseTags = data.filter(item => {
+    const list = Array.isArray(data) ? data : [];
+    allDatabaseTags = list.filter(item => {
       const ns = item.namespace || "";
       return ns !== "source" && ns !== "date_added";
     });
@@ -65,8 +65,8 @@ function renderTagSuggestions(token) {
   matched.sort((a, b) => {
     const aText = (a.text || "").toLowerCase();
     const bText = (b.text || "").toLowerCase();
-    const aStarts = aText.startsWith(q) || `${a.namespace || ''}:${aText}`.startsWith(q);
-    const bStarts = bText.startsWith(q) || `${b.namespace || ''}:${bText}`.startsWith(q);
+    const aStarts = aText.startsWith(q) || `${a.namespace || ""}:${aText}`.startsWith(q);
+    const bStarts = bText.startsWith(q) || `${b.namespace || ""}:${bText}`.startsWith(q);
     if (aStarts && !bStarts) return -1;
     if (!aStarts && bStarts) return 1;
     return (b.weight || 0) - (a.weight || 0);
@@ -78,7 +78,7 @@ function renderTagSuggestions(token) {
     const ns = item.namespace || "";
     const tagText = item.text || "";
     const fullTag = ns ? `${ns}:${tagText}` : tagText;
-    const nsClass = ns ? `ns-${ns}` : "ns-tag";
+    const nsClass = ns ? `ns-${escapeHtml(ns)}` : "ns-tag";
     const nsLabel = ns || "tag";
 
     html += `
@@ -87,7 +87,7 @@ function renderTagSuggestions(token) {
           <span class="suggestion-ns ${nsClass}">${escapeHtml(nsLabel)}</span>
           <span>${escapeHtml(tagText)}</span>
         </div>
-        <span class="suggestion-count">${(item.weight || 1).toLocaleString()}</span>
+        <span class="suggestion-count">${(Number(item.weight) || 1).toLocaleString()}</span>
       </div>
     `;
   });
@@ -104,12 +104,7 @@ function selectSearchSuggestion(tag) {
 
   const currentVal = searchInput.value;
   const { prefix } = getActiveSearchToken(currentVal);
-  let newVal = "";
-  if (prefix) {
-    newVal = `${prefix}, ${tag}, `;
-  } else {
-    newVal = `${tag}, `;
-  }
+  const newVal = prefix ? `${prefix}, ${tag}, ` : `${tag}, `;
   searchInput.value = newVal;
   if (clearBtn) clearBtn.classList.add("visible");
   if (searchSuggestionsBox) searchSuggestionsBox.style.display = "none";
@@ -119,7 +114,6 @@ function selectSearchSuggestion(tag) {
   }
 }
 
-// Outside click listener for closing suggestions dropdown
 document.addEventListener("click", (e) => {
   const searchSuggestionsBox = document.getElementById("search-suggestions");
   if (searchSuggestionsBox && !e.target.closest(".search-box")) {

@@ -5,12 +5,13 @@ const API = {
   SEARCH: "/api/search",
   ARCHIVES: "/api/archives",
   STATS: "/api/database/stats",
-  archiveThumbnail: (arcid) => `/api/archives/${arcid}/thumbnail`,
-  archiveFiles: (arcid) => `/api/archives/${arcid}/files`,
-  archivePage: (arcid, page) => `/api/archives/${arcid}/page?page=${page}`,
-  archiveProgress: (arcid, page) => `/api/archives/${arcid}/progress/${page}`,
-  archiveDownload: (arcid) => `/api/archives/${arcid}/download`,
-  archiveDelete: (arcid) => `/api/archives/${arcid}`
+  archiveMetadata: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/metadata`,
+  archiveThumbnail: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/thumbnail`,
+  archiveFiles: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/files`,
+  archivePage: (arcid, page) => `/api/archives/${encodeURIComponent(arcid)}/page?page=${page}`,
+  archiveProgress: (arcid, page) => `/api/archives/${encodeURIComponent(arcid)}/progress/${page}`,
+  archiveDownload: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/download`,
+  archiveDelete: (arcid) => `/api/archives/${encodeURIComponent(arcid)}`
 };
 
 // Normalize search query for LANraragi
@@ -28,13 +29,33 @@ function normalizeQuery(q) {
 
 // Utility Helpers
 function escapeHtml(str) {
-  if (!str) return "";
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
+// Safe for interpolation inside single-quoted JS string literals within double-quoted HTML onclick="..." attributes
 function escapeJs(str) {
+  if (str === null || str === undefined) return "";
+  const jsEscaped = String(str)
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, "\\r")
+    .replace(/\n/g, "\\n");
+  return escapeHtml(jsEscaped);
+}
+
+function escapeSelector(str) {
   if (!str) return "";
-  return str.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "\\\"");
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(String(str));
+  }
+  return String(str).replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
 }
 
 function formatBytes(bytes) {
