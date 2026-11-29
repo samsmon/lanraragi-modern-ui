@@ -26,32 +26,11 @@ function setupNativeBackendLink() {
   }
 }
 
-function setupDesktopPagination() {
-  function repositionPagination() {
-    const paginationWrap = document.getElementById("footer-pagination-wrap");
-    const viewLibrary = document.getElementById("view-library");
-    const mangaGridEl = document.getElementById("manga-grid");
-    const appFooterEl = document.getElementById("app-footer");
-    const searchWrap = document.querySelector(".footer-search-wrap");
-    if (!paginationWrap) return;
-
-    if (window.innerWidth >= 1024) {
-      if (viewLibrary && paginationWrap.parentElement !== viewLibrary) {
-        if (mangaGridEl && mangaGridEl.nextSibling) viewLibrary.insertBefore(paginationWrap, mangaGridEl.nextSibling);
-        else viewLibrary.appendChild(paginationWrap);
-      }
-    } else if (appFooterEl && paginationWrap.parentElement !== appFooterEl) {
-      if (searchWrap) appFooterEl.insertBefore(paginationWrap, searchWrap);
-      else appFooterEl.prepend(paginationWrap);
-    }
-  }
-
-  repositionPagination();
-  let resizeTimer = null;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(repositionPagination, 150);
-  });
+function placePagination() {
+  // Pagination sits under the grid on every screen size.
+  const paginationWrap = document.getElementById("footer-pagination-wrap");
+  const viewLibrary = document.getElementById("view-library");
+  if (paginationWrap && viewLibrary) viewLibrary.appendChild(paginationWrap);
 }
 
 async function handleUrlSearchParam() {
@@ -157,7 +136,7 @@ function registerServiceWorker() {
 function initDesktop() {
   setupNativeBackendLink();
   hookViewSwitching();
-  setupDesktopPagination();
+  placePagination();
   syncSidebarActive("library");
   syncSidebarHistoryCount();
   registerServiceWorker();

@@ -140,6 +140,10 @@ a.badge { text-decoration: none; color: inherit; }
   border-color: #3f3f46;
   color: var(--foreground);
 }
+button.badge { font-family: inherit; cursor: pointer; flex-shrink: 0; }
+.badge:focus-visible,
+.nav-tab:focus-visible,
+.sidebar-folder-item:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
 .badge.active {
   background: #27272a;
   border-color: #52525b;

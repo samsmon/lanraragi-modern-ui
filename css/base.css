@@ -7,14 +7,14 @@
       --card: #08080a;
       --card-hover: #111114;
       --popover: #08080a;
-      --border: #1e1e22;
-      --border-subtle: #141416;
+      --border: #2c2c32;
+      --border-subtle: #202024;
       --input: #0c0c0e;
       --primary: #ffffff;
       --primary-foreground: #000000;
       --secondary: #111114;
       --secondary-foreground: #fafafa;
-      --muted: #5e5e68;
+      --muted: #8b8b95;
       --muted-foreground: #a1a1aa;
       --accent: #18181b;
       --accent-foreground: #ffffff;
@@ -39,7 +39,7 @@
       font-size: 13.5px;
       line-height: 1.5;
       padding-top: 6px;
-      padding-bottom: 175px;
+      padding-bottom: 130px;
       overflow-x: hidden;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;

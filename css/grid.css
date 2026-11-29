@@ -68,19 +68,26 @@ main.main-content {
 .card-thumb-wrap {
   position: relative;
   width: 100%;
-  background: #08080a;
+  aspect-ratio: 2 / 3;
+  /* Book outline shows while a cover loads or when it fails. */
+  background: #0c0c0e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='1.5'%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z'/%3E%3C/svg%3E") center / 32px no-repeat;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .card-thumb {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: top;
   transition: opacity 0.2s ease;
 }
+
+.card-thumb.failed { visibility: hidden; }
 
 .card-badge-top {
   position: absolute;

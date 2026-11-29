@@ -219,7 +219,7 @@ function renderMangaCards(items) {
 
     card.innerHTML = `
       <div class="card-thumb-wrap">
-        <img class="card-thumb" src="${thumbUrl}" loading="lazy" alt="${escapeHtml(item.title)}">
+        <img class="card-thumb" src="${thumbUrl}" loading="lazy" onerror="this.classList.add('failed')" alt="${escapeHtml(item.title)}">
         ${lang ? `<span class="card-badge-top">${lang}</span>` : ""}
         ${hasProgress ? `<div class="card-progress-bar"><div class="card-progress-fill" style="width: ${percent}%;"></div></div>` : ""}
       </div>

@@ -207,7 +207,7 @@
 
       <!-- Language Filter Chips, Sort By & Density Toggle -->
       <div class="filter-row">
-        <span class="badge active" id="filter-chip-all" onclick="applyLanguageFilter('', this)">All Languages</span><span class="badge" id="filter-chip-en" onclick="applyLanguageFilter('language:en', this)">English</span><span class="badge" id="filter-chip-ja" onclick="applyLanguageFilter('language:ja', this)">Japanese</span>
+        <button type="button" class="badge active" id="filter-chip-all" onclick="applyLanguageFilter('', this)">All</button><button type="button" class="badge" id="filter-chip-en" onclick="applyLanguageFilter('language:en', this)">English</button><button type="button" class="badge" id="filter-chip-ja" onclick="applyLanguageFilter('language:ja', this)">Japanese</button>
         <div style="display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0;">
           <div class="select-wrap select-wrap-compact">
             <select id="read-filter-select" class="select select-compact" onchange="applyReadFilter(this.value)" aria-label="Read status">
