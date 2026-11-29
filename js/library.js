@@ -129,6 +129,7 @@ async function fetchArchives(pageNum = 1) {
 
     let url = `${API.SEARCH}?start=${startRecord}&length=${PAGE_SIZE}&sortby=${currentSortBy}&order=${currentSortOrder}`;
     if (finalFilter) url += `&filter=${encodeURIComponent(finalFilter)}`;
+    if (currentFolder) url += `&category=${encodeURIComponent(currentFolder)}`;
 
     const res = await fetch(url);
     const data = await res.json();
@@ -163,6 +164,8 @@ function goToPage(pageNum, pushHistory = true) {
     url.searchParams.set("page", pageNum);
     if (currentSearch && currentSearch.trim()) url.searchParams.set("q", currentSearch.trim());
     else url.searchParams.delete("q");
+    if (currentFolder) url.searchParams.set("folder", currentFolder);
+    else url.searchParams.delete("folder");
     url.searchParams.delete("id");
     window.history.pushState({ type: "library", page: pageNum }, "", url.pathname + url.search);
   }

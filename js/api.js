@@ -5,6 +5,7 @@ const API = {
   SEARCH: "/api/search",
   ARCHIVES: "/api/archives",
   STATS: "/api/database/stats",
+  CATEGORIES: "/api/categories",
   archiveMetadata: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/metadata`,
   archiveThumbnail: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/thumbnail`,
   archiveFiles: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/files`,
