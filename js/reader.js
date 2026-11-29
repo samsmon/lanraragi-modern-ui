@@ -132,6 +132,8 @@ async function openReader(arcid, targetPage = 1, title = null, pushHistory = tru
     closeReader();
     return;
   }
+  // LANraragi keeps the "new" flag until a client clears it.
+  fetch(API.archiveIsNew(arcid), { method: "DELETE" }).catch(() => {});
 
   currentPages = pages;
   if (readerSkeleton) readerSkeleton.style.display = "none";

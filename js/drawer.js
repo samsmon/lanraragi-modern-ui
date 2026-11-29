@@ -235,8 +235,9 @@ function searchByTag(tag) {
 async function triggerRandom() {
   try {
     const randomStart = (typeof totalRecords !== "undefined" && totalRecords > 0) ? Math.floor(Math.random() * totalRecords) : 0;
-    const res = await fetch(`${API.SEARCH}?start=${randomStart}&length=1`);
-    const data = await res.json();
+    let data = await (await fetch(buildSearchUrl(randomStart))).json();
+    // LANraragi can report more records than it pages through.
+    if (!data.data?.length && randomStart > 0) data = await (await fetch(buildSearchUrl(0))).json();
     if (data.data && data.data.length > 0) openDrawer(data.data[0]);
   } catch (e) {
     console.error("Random archive error:", e);

@@ -240,3 +240,7 @@ Distributed under the [MIT License](LICENSE) © [samsmon](https://github.com/sam
 - Clean vector interface iconography provided by [Tabler Icons](https://tabler-icons.io/).
 
 <div align="right"><a href="#top">Back to top ↑</a></div>
+
+## Read Status Filter
+
+`Unread` lists archives LANraragi still flags as new; the reader clears that flag when it opens an archive. `Continue` lists started, unfinished archives, most recently read first. Both combine with folder, language and search, and Random follows the same filters. On mobile these controls sit behind the filter button next to the search box.

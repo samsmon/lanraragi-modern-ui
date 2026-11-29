@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/sidebar.css">
   <link rel="stylesheet" href="css/desktop.css">
   <link rel="stylesheet" href="css/folders.css">
+  <link rel="stylesheet" href="css/filters.css">
 </head>
 <body>
   <!-- Desktop Left Sidebar -->
@@ -201,12 +202,21 @@
           <input type="text" id="search-input" class="input" placeholder="Search title, artist:..., -tag..." oninput="handleSearchInput(this.value)" onkeydown="handleSearchKeyDown(event)" autocomplete="off">
           <button class="clear-btn" id="clear-search-btn" onclick="clearSearch()" title="Clear search">✕</button>
         </div>
+        <button class="btn btn-secondary btn-icon filter-toggle-btn" id="filter-toggle-btn" onclick="toggleFilterPanel()" title="Filters" aria-expanded="false"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>
       </div>
 
       <!-- Language Filter Chips, Sort By & Density Toggle -->
       <div class="filter-row">
         <span class="badge active" id="filter-chip-all" onclick="applyLanguageFilter('', this)">All Languages</span><span class="badge" id="filter-chip-en" onclick="applyLanguageFilter('language:en', this)">English</span><span class="badge" id="filter-chip-ja" onclick="applyLanguageFilter('language:ja', this)">Japanese</span>
         <div style="display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0;">
+          <div class="select-wrap select-wrap-compact">
+            <select id="read-filter-select" class="select select-compact" onchange="applyReadFilter(this.value)" aria-label="Read status">
+              <option value="">All Status</option>
+              <option value="new">Unread</option>
+              <option value="continue">Continue</option>
+            </select>
+            <svg style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
           <div class="select-wrap select-wrap-compact">
             <select id="sort-select" class="select select-compact" onchange="changeSort(this.value)">
               <option value="date_added:desc">Newest Added</option>
@@ -243,6 +253,7 @@
   <script src="js/reader-ui.js"></script>
   <script src="js/library.js"></script>
   <script src="js/folders.js"></script>
+  <script src="js/filters.js"></script>
   <script src="js/app.js"></script>
   <script src="js/desktop.js"></script>
 </body>

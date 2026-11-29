@@ -40,6 +40,8 @@ function clearSearch() {
   if (clearBtn) clearBtn.classList.remove("visible");
   currentSearch = "";
   currentLanguage = "";
+  currentReadFilter = "";
+  syncReadControls();
   document.querySelectorAll(".filter-row .badge").forEach(c => c.classList.remove("active"));
   document.getElementById("filter-chip-all")?.classList.add("active");
   updateFilterBadge();
@@ -64,6 +66,8 @@ function updateFilterBadge() {
   const activeParts = [];
   if (currentSearch) activeParts.push(`"${currentSearch}"`);
   if (currentLanguage) activeParts.push(currentLanguage === "language:en" ? "English" : (currentLanguage === "language:ja" ? "Japanese" : currentLanguage));
+  if (currentReadFilter) activeParts.push(READ_FILTERS[currentReadFilter]);
+  updateFilterToggle();
   if (activeParts.length > 0) {
     if (currentFilterText) currentFilterText.innerText = activeParts.join(" + ");
     if (currentFilterBadge) currentFilterBadge.style.display = "inline-flex";
@@ -76,6 +80,7 @@ function changeSort(val) {
   const parts = val.split(":");
   currentSortBy = parts[0];
   currentSortOrder = parts[1];
+  updateFilterToggle();
   goToPage(1);
 }
 
@@ -122,14 +127,7 @@ async function fetchArchives(pageNum = 1) {
   }
 
   try {
-    const filterComponents = [];
-    if (currentSearch) filterComponents.push(currentSearch);
-    if (currentLanguage && !currentSearch.toLowerCase().includes("language:")) filterComponents.push(currentLanguage);
-    const finalFilter = typeof normalizeQuery === "function" ? normalizeQuery(filterComponents.join(", ")) : filterComponents.join(", ");
-
-    let url = `${API.SEARCH}?start=${startRecord}&length=${PAGE_SIZE}&sortby=${currentSortBy}&order=${currentSortOrder}`;
-    if (finalFilter) url += `&filter=${encodeURIComponent(finalFilter)}`;
-    if (currentFolder) url += `&category=${encodeURIComponent(currentFolder)}`;
+    const url = buildSearchUrl(startRecord);
 
     const res = await fetch(url);
     const data = await res.json();
@@ -166,6 +164,8 @@ function goToPage(pageNum, pushHistory = true) {
     else url.searchParams.delete("q");
     if (currentFolder) url.searchParams.set("folder", currentFolder);
     else url.searchParams.delete("folder");
+    if (currentReadFilter) url.searchParams.set("read", currentReadFilter);
+    else url.searchParams.delete("read");
     url.searchParams.delete("id");
     window.history.pushState({ type: "library", page: pageNum }, "", url.pathname + url.search);
   }

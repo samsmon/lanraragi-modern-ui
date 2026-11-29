@@ -12,6 +12,7 @@ const API = {
   archivePage: (arcid, page) => `/api/archives/${encodeURIComponent(arcid)}/page?page=${page}`,
   archiveProgress: (arcid, page) => `/api/archives/${encodeURIComponent(arcid)}/progress/${page}`,
   archiveDownload: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/download`,
+  archiveIsNew: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/isnew`,
   archiveDelete: (arcid) => `/api/archives/${encodeURIComponent(arcid)}`
 };
 

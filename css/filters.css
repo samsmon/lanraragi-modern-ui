@@ -1,0 +1,22 @@
+/* Mobile: filters collapse behind one button next to the search box */
+.filter-toggle-btn { position: relative; flex-shrink: 0; width: 36px; height: 36px; }
+.filter-toggle-btn.has-filter::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+}
+.select:disabled { opacity: 0.45; }
+
+@media (max-width: 1023px) {
+  .filter-row { display: none; flex-wrap: wrap; overflow: visible; }
+  .app-footer.filters-open .filter-row { display: flex; }
+}
+
+@media (min-width: 1024px) {
+  .filter-toggle-btn { display: none; }
+}

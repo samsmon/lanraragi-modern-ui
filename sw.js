@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lanraragi-modern-v3';
+const CACHE_NAME = 'lanraragi-modern-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL_ASSETS = [
   './css/sidebar.css',
   './css/desktop.css',
   './css/folders.css',
+  './css/filters.css',
   './js/api.js',
   './js/history.js',
   './js/search.js',
@@ -23,6 +24,7 @@ const SHELL_ASSETS = [
   './js/reader-ui.js',
   './js/library.js',
   './js/folders.js',
+  './js/filters.js',
   './js/app.js',
   './js/desktop.js'
 ];
