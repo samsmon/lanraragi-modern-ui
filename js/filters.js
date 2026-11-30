@@ -2,11 +2,12 @@
 // Shared search query, read-status filter and mobile filter panel
 // =========================================================================
 const READ_FILTERS = { new: "Unread", continue: "Continue" };
-const readParam = new URLSearchParams(window.location.search).get("read");
+const initFilterParams = new URLSearchParams(window.location.search);
+const readParam = initFilterParams.get("read");
 let currentReadFilter = READ_FILTERS[readParam] ? readParam : "";
 
 // One query builder so the grid and Random always agree on the active filters.
-function buildSearchUrl(start) {
+function buildSearchUrl(start, limit = PAGE_SIZE) {
   const parts = [];
   if (currentSearch) parts.push(currentSearch);
   if (currentLanguage && !currentSearch.toLowerCase().includes("language:")) parts.push(currentLanguage);
@@ -15,12 +16,31 @@ function buildSearchUrl(start) {
   const resume = currentReadFilter === "continue";
   const sortBy = resume ? "lastread" : currentSortBy;
   const order = resume ? "desc" : currentSortOrder;
-  let url = `${API.SEARCH}?start=${start}&length=${PAGE_SIZE}&sortby=${sortBy}&order=${order}`;
+  let url = `${API.SEARCH}?start=${start}&length=${limit}&sortby=${sortBy}&order=${order}`;
   if (filter) url += `&filter=${encodeURIComponent(filter)}`;
   if (currentFolder) url += `&category=${encodeURIComponent(currentFolder)}`;
   if (currentReadFilter === "new") url += "&newonly=true";
   if (resume) url += "&hidecompleted=true";
   return url;
+}
+
+function syncLanguageChips() {
+  const chipMap = [
+    { id: "filter-chip-all", lang: "" },
+    { id: "filter-chip-en", lang: "language:en" },
+    { id: "filter-chip-ja", lang: "language:ja" }
+  ];
+  chipMap.forEach(({ id, lang }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isActive = (currentLanguage || "") === lang;
+    el.classList.toggle("active", isActive);
+    if (isActive) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
+    if (el.tagName === "A" && typeof buildAppUrl === "function") {
+      el.href = buildAppUrl({ view: "library", page: 1, lang: lang || null });
+    }
+  });
 }
 
 function syncReadControls() {
@@ -48,17 +68,8 @@ function toggleFilterPanel() {
   document.getElementById("filter-toggle-btn")?.setAttribute("aria-expanded", String(Boolean(open)));
 }
 
-window.addEventListener("popstate", () => {
-  const params = new URLSearchParams(window.location.search);
-  const value = params.get("read") || "";
-  if (params.has("id") || value === currentReadFilter) return;
-  currentReadFilter = value;
-  syncReadControls();
-  updateFilterBadge();
-  fetchArchives(parseInt(params.get("page"), 10) || 1);
-});
-
 window.addEventListener("DOMContentLoaded", () => {
+  syncLanguageChips();
   syncReadControls();
   updateFilterBadge();
 });

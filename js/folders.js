@@ -6,10 +6,15 @@ let currentFolder = new URLSearchParams(window.location.search).get("folder") ||
 let folderList = [];
 
 function folderButton(folder, className, countClass) {
-  const active = folder.id === currentFolder ? " active" : "";
+  const isActive = folder.id === currentFolder;
+  const active = isActive ? " active" : "";
+  const ariaCurrent = isActive ? ' aria-current="page"' : "";
+  const href = escapeHtml(typeof buildAppUrl === "function"
+    ? buildAppUrl({ view: "library", page: 1, folder: folder.id || null })
+    : (folder.id ? `?folder=${encodeURIComponent(folder.id)}` : "?page=1"));
   const count = folder.count === null ? "" : `<span class="${countClass}">${folder.count}</span>`;
-  return `<button class="${className}${active}" data-folder="${escapeHtml(folder.id)}">` +
-    `<span>${escapeHtml(folder.name)}</span>${count}</button>`;
+  return `<a class="${className}${active}" href="${href}" data-folder="${escapeHtml(folder.id)}"${ariaCurrent}>` +
+    `<span>${escapeHtml(folder.name)}</span>${count}</a>`;
 }
 
 function renderFolderMenus() {
@@ -40,25 +45,21 @@ async function loadFolders() {
 }
 
 function selectFolder(folderId) {
-  currentFolder = folderId;
+  currentFolder = folderId || "";
   renderFolderMenus();
-  switchMainView("library");
-  goToPage(1);
+  if (typeof switchMainView === "function") switchMainView("library", { pushHistory: false });
+  if (typeof goToPage === "function") goToPage(1);
 }
 
-// Registered before desktop.js so currentPageNum is updated before its handler runs.
-window.addEventListener("popstate", () => {
-  const params = new URLSearchParams(window.location.search);
-  const folderId = params.get("folder") || "";
-  if (params.has("id") || folderId === currentFolder) return;
-  currentFolder = folderId;
-  renderFolderMenus();
-  fetchArchives(parseInt(params.get("page"), 10) || 1);
-});
-
 document.addEventListener("click", (e) => {
-  const button = e.target.closest("[data-folder]");
-  if (button) selectFolder(button.dataset.folder);
+  const link = e.target.closest("[data-folder]");
+  if (!link) return;
+  if (typeof handleSpaLinkClick === "function") {
+    handleSpaLinkClick(e, () => selectFolder(link.dataset.folder));
+  } else {
+    e.preventDefault();
+    selectFolder(link.dataset.folder);
+  }
 });
 
 window.addEventListener("DOMContentLoaded", loadFolders);

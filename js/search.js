@@ -80,15 +80,16 @@ function renderTagSuggestions(token) {
     const fullTag = ns ? `${ns}:${tagText}` : tagText;
     const nsClass = ns ? `ns-${escapeHtml(ns)}` : "ns-tag";
     const nsLabel = ns || "tag";
+    const sugHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ view: "library", page: 1, q: fullTag }) : `?q=${encodeURIComponent(fullTag)}`);
 
     html += `
-      <div class="suggestion-item" onclick="selectSearchSuggestion('${escapeJs(fullTag)}')">
+      <a class="suggestion-item" href="${sugHref}" onclick="return handleSpaLinkClick(event, () => selectSearchSuggestion('${escapeJs(fullTag)}'))">
         <div class="suggestion-tag-wrap">
           <span class="suggestion-ns ${nsClass}">${escapeHtml(nsLabel)}</span>
           <span>${escapeHtml(tagText)}</span>
         </div>
         <span class="suggestion-count">${(Number(item.weight) || 1).toLocaleString()}</span>
-      </div>
+      </a>
     `;
   });
 

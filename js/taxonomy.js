@@ -74,11 +74,12 @@ function renderTaxonomy() {
     const fullTag = item.namespace ? `${item.namespace}:${item.text}` : item.text;
     const queryTag = (item.namespace === "artist" || item.namespace === "group") ? `${item.namespace}:${item.text}$` : fullTag;
     const weight = Number(item.weight) || 0;
+    const tagHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ view: "library", page: 1, q: queryTag }) : `?q=${encodeURIComponent(queryTag)}`);
     return `
-      <div class="tag-pill" onclick="selectTaxonomyTag('${escapeJs(queryTag)}')">
+      <a class="tag-pill" href="${tagHref}" onclick="return handleSpaLinkClick(event, () => selectTaxonomyTag('${escapeJs(queryTag)}'))">
         <span>${escapeHtml(item.text)}</span>
         <span class="count">${weight}</span>
-      </div>
+      </a>
     `;
   }).join("");
 }
@@ -88,6 +89,6 @@ function selectTaxonomyTag(tagQuery) {
   const cBtn = document.getElementById("clear-search-btn");
   if (sInput) sInput.value = tagQuery;
   if (cBtn) cBtn.classList.toggle("visible", true);
-  if (typeof switchMainView === "function") switchMainView("library");
+  if (typeof switchMainView === "function") switchMainView("library", { pushHistory: false });
   if (typeof executeSearch === "function") executeSearch(tagQuery);
 }

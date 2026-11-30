@@ -1,6 +1,9 @@
 // =========================================================================
-// Library Grid, Card Rendering, Pagination & Filter Controls
+// Library Grid, Card Rendering, Numbered Pagination & Filter Controls
 // =========================================================================
+let libraryAbortController = null;
+let libraryRequestToken = 0;
+
 function toggleDensity() {
   if (!mangaGrid) mangaGrid = document.getElementById("manga-grid");
   isDense = !isDense;
@@ -30,6 +33,13 @@ function handleSearchKeyDown(e) {
 function executeSearch(query) {
   currentSearch = query;
   updateFilterBadge();
+  if (typeof currentView !== "undefined" && currentView === "random") {
+    if (typeof loadRandomRecommendations === "function") loadRandomRecommendations(true);
+    return;
+  }
+  if (typeof currentView !== "undefined" && currentView !== "library" && typeof switchMainView === "function") {
+    switchMainView("library", { pushHistory: false });
+  }
   goToPage(1);
 }
 
@@ -41,22 +51,20 @@ function clearSearch() {
   currentSearch = "";
   currentLanguage = "";
   currentReadFilter = "";
-  syncReadControls();
-  document.querySelectorAll(".filter-row .badge").forEach(c => c.classList.remove("active"));
-  document.getElementById("filter-chip-all")?.classList.add("active");
+  if (typeof syncReadControls === "function") syncReadControls();
+  if (typeof syncLanguageChips === "function") syncLanguageChips();
   updateFilterBadge();
   goToPage(1);
 }
 
-function applyLanguageFilter(langTag, chipEl) {
-  document.querySelectorAll(".filter-row .badge").forEach(c => c.classList.remove("active"));
-  if (chipEl) chipEl.classList.add("active");
-  else {
-    const defaultChip = document.getElementById(langTag ? (langTag === "language:en" ? "filter-chip-en" : "filter-chip-ja") : "filter-chip-all");
-    if (defaultChip) defaultChip.classList.add("active");
-  }
-  currentLanguage = langTag;
+function applyLanguageFilter(langTag) {
+  currentLanguage = langTag || "";
+  if (typeof syncLanguageChips === "function") syncLanguageChips();
   updateFilterBadge();
+  if (typeof currentView !== "undefined" && currentView === "random") {
+    if (typeof loadRandomRecommendations === "function") loadRandomRecommendations(true);
+    return;
+  }
   goToPage(1);
 }
 
@@ -66,8 +74,9 @@ function updateFilterBadge() {
   const activeParts = [];
   if (currentSearch) activeParts.push(`"${currentSearch}"`);
   if (currentLanguage) activeParts.push(currentLanguage === "language:en" ? "English" : (currentLanguage === "language:ja" ? "Japanese" : currentLanguage));
-  if (currentReadFilter) activeParts.push(READ_FILTERS[currentReadFilter]);
-  updateFilterToggle();
+  if (typeof currentReadFilter !== "undefined" && currentReadFilter) activeParts.push(READ_FILTERS[currentReadFilter]);
+  if (typeof updateFilterToggle === "function") updateFilterToggle();
+  if (typeof syncLanguageChips === "function") syncLanguageChips();
   if (activeParts.length > 0) {
     if (currentFilterText) currentFilterText.innerText = activeParts.join(" + ");
     if (currentFilterBadge) currentFilterBadge.style.display = "inline-flex";
@@ -80,7 +89,7 @@ function changeSort(val) {
   const parts = val.split(":");
   currentSortBy = parts[0];
   currentSortOrder = parts[1];
-  updateFilterToggle();
+  if (typeof updateFilterToggle === "function") updateFilterToggle();
   goToPage(1);
 }
 
@@ -101,21 +110,23 @@ function renderGridSkeletons(count = 10) {
           <div class="skeleton" style="height: 14px; width: 52px; border-radius: 4px;"></div>
           <div class="skeleton" style="height: 11px; width: 26px; border-radius: 4px;"></div>
         </div>
-      </div>
-    `;
+      </div>`;
     fragment.appendChild(card);
   }
   mangaGrid.appendChild(fragment);
 }
 
 async function fetchArchives(pageNum = 1) {
-  if (isLoading) return;
   if (pageNum < 1) pageNum = 1;
   currentPageNum = pageNum;
   const startRecord = (currentPageNum - 1) * PAGE_SIZE;
 
   if (!mangaGrid) mangaGrid = document.getElementById("manga-grid");
   if (!libraryCountText) libraryCountText = document.getElementById("library-count-text");
+
+  if (libraryAbortController) libraryAbortController.abort();
+  libraryAbortController = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const reqToken = ++libraryRequestToken;
 
   isLoading = true;
   if (mangaGrid && mangaGrid.children.length > 0 && !mangaGrid.querySelector(".manga-card-skeleton")) {
@@ -128,9 +139,9 @@ async function fetchArchives(pageNum = 1) {
 
   try {
     const url = buildSearchUrl(startRecord);
-
-    const res = await fetch(url);
+    const res = await fetch(url, libraryAbortController ? { signal: libraryAbortController.signal } : undefined);
     const data = await res.json();
+    if (reqToken !== libraryRequestToken) return;
 
     totalRecords = data.recordsFiltered ?? data.recordsTotal ?? 0;
     totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
@@ -138,36 +149,35 @@ async function fetchArchives(pageNum = 1) {
     updatePaginationUI();
 
     const items = (data.data ?? []).slice(0, PAGE_SIZE);
+    if (typeof currentArchiveList !== "undefined") currentArchiveList = items;
     if (items.length === 0) {
       if (mangaGrid) mangaGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--muted);">No manga found matching your query.</div>`;
       return;
     }
     renderMangaCards(items);
   } catch (err) {
+    if (err && err.name === "AbortError") return;
+    if (reqToken !== libraryRequestToken) return;
     console.error("Error fetching archives:", err);
     if (libraryCountText) libraryCountText.innerText = "Error connecting to server";
     if (mangaGrid) mangaGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px 20px; color: var(--muted);">Failed to load page.</div>`;
   } finally {
-    isLoading = false;
-    if (mangaGrid) { mangaGrid.style.opacity = "1"; mangaGrid.style.pointerEvents = "auto"; }
+    if (reqToken === libraryRequestToken) {
+      isLoading = false;
+      if (mangaGrid) { mangaGrid.style.opacity = "1"; mangaGrid.style.pointerEvents = "auto"; }
+    }
   }
 }
 
 function goToPage(pageNum, pushHistory = true) {
   if (isNaN(pageNum) || pageNum < 1) pageNum = 1;
   if (totalPages > 0 && pageNum > totalPages) pageNum = totalPages;
+  if (typeof currentView !== "undefined" && currentView !== "library" && typeof switchMainView === "function") {
+    switchMainView("library", { pushHistory: false });
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (pushHistory && window.history?.pushState) {
-    const url = new URL(window.location);
-    url.searchParams.set("page", pageNum);
-    if (currentSearch && currentSearch.trim()) url.searchParams.set("q", currentSearch.trim());
-    else url.searchParams.delete("q");
-    if (currentFolder) url.searchParams.set("folder", currentFolder);
-    else url.searchParams.delete("folder");
-    if (currentReadFilter) url.searchParams.set("read", currentReadFilter);
-    else url.searchParams.delete("read");
-    url.searchParams.delete("id");
-    window.history.pushState({ type: "library", page: pageNum }, "", url.pathname + url.search);
+  if (pushHistory && typeof pushAppUrl === "function") {
+    pushAppUrl({ view: "library", page: pageNum, id: null, rp: null }, { type: "library", page: pageNum });
   }
   fetchArchives(pageNum);
 }
@@ -181,15 +191,67 @@ function handlePageInputBlur(val) {
   }
 }
 
+function getPaginationWindow(current, total) {
+  const cur = Math.max(1, Math.min(Number(current) || 1, Math.max(1, Number(total) || 1)));
+  const max = Math.max(1, Number(total) || 1);
+  if (max <= 7) return Array.from({ length: max }, (_, i) => i + 1);
+
+  const pages = [1];
+  let left = Math.max(2, cur - 2);
+  let right = Math.min(max - 1, cur + 2);
+  if (cur <= 4) right = Math.max(right, 5);
+  if (cur >= max - 3) left = Math.min(left, max - 4);
+
+  if (left > 3) pages.push("...");
+  else if (left === 3) pages.push(2);
+
+  for (let i = left; i <= right; i++) pages.push(i);
+
+  if (right < max - 2) pages.push("...");
+  else if (right === max - 2) pages.push(max - 1);
+
+  pages.push(max);
+  return pages;
+}
+
+function buildPageNavLink(label, page, opts = {}) {
+  const href = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ view: "library", page, id: null, rp: null }) : `?page=${page}`);
+  const cls = [opts.className || "page-num-link", opts.disabled ? "disabled" : ""].filter(Boolean).join(" ");
+  const ariaCurrent = opts.active ? ' aria-current="page"' : "";
+  const ariaDisabled = opts.disabled ? ' aria-disabled="true" tabindex="-1"' : "";
+  const titleAttr = opts.title ? ` title="${escapeHtml(opts.title)}"` : "";
+  const click = opts.disabled ? "event.preventDefault(); return false;" : `return handleSpaLinkClick(event, () => goToPage(${page}))`;
+  return `<a class="${cls}" href="${href}"${ariaCurrent}${ariaDisabled}${titleAttr} onclick="${click}">${label}</a>`;
+}
+
 function updatePaginationUI() {
-  const pageInput = document.getElementById("page-input");
-  const pageTotalText = document.getElementById("page-total-text");
-  if (pageInput) pageInput.value = currentPageNum;
-  if (pageTotalText) pageTotalText.innerText = totalPages;
-  const atStart = (currentPageNum <= 1);
-  const atEnd = (currentPageNum >= totalPages);
-  ["page-prev-btn", "page-first-btn"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = atStart; });
-  ["page-next-btn", "page-last-btn"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = atEnd; });
+  const wrap = document.getElementById("footer-pagination-wrap");
+  if (!wrap) return;
+  const atStart = currentPageNum <= 1;
+  const atEnd = currentPageNum >= totalPages;
+  const win = getPaginationWindow(currentPageNum, totalPages);
+
+  const firstSvg = `<svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>`;
+  const prevSvg = `<svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>`;
+  const nextSvg = `<svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>`;
+  const lastSvg = `<svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>`;
+
+  const numberedHtml = win.map(item => {
+    if (item === "...") return `<span class="page-ellipsis" aria-hidden="true">…</span>`;
+    return buildPageNavLink(String(item), item, { active: item === currentPageNum });
+  }).join("");
+
+  wrap.innerHTML = `
+    ${buildPageNavLink(firstSvg, 1, { className: "btn btn-secondary btn-icon", disabled: atStart, title: "First Page" })}
+    ${buildPageNavLink(`${prevSvg} Prev`, Math.max(1, currentPageNum - 1), { className: "btn btn-secondary", disabled: atStart, title: "Previous Page" })}
+    <div class="page-links-group">${numberedHtml}</div>
+    <div class="page-indicator">
+      <input type="number" id="page-input" class="page-num-input" min="1" max="${totalPages}" value="${currentPageNum}" aria-label="Jump to page" onkeydown="if(event.key==='Enter') goToPage(parseInt(this.value, 10))" onblur="handlePageInputBlur(this.value)">
+      <span>/ <strong id="page-total-text">${totalPages}</strong></span>
+    </div>
+    ${buildPageNavLink(`Next ${nextSvg}`, Math.min(totalPages, currentPageNum + 1), { className: "btn btn-secondary", disabled: atEnd, title: "Next Page" })}
+    ${buildPageNavLink(lastSvg, totalPages, { className: "btn btn-secondary btn-icon", disabled: atEnd, title: "Last Page" })}
+  `;
 }
 
 function renderMangaCards(items) {
@@ -198,46 +260,7 @@ function renderMangaCards(items) {
   mangaGrid.innerHTML = "";
   const fragment = document.createDocumentFragment();
   items.forEach(item => {
-    const card = document.createElement("a");
-    card.className = "manga-card";
-    card.dataset.arcid = item.arcid;
-    card.href = `?id=${encodeURIComponent(item.arcid)}`;
-
-    const tags = (item.tags || "").split(",").map(t => t.trim());
-    let artist = "", lang = "";
-    tags.forEach(t => {
-      if (t.startsWith("artist:")) artist = t.replace("artist:", "");
-      if (t === "language:english" || t === "language:en") lang = "EN";
-      if (t === "language:japanese" || t === "language:ja") lang = "JA";
-    });
-
-    const thumbUrl = escapeHtml(API.archiveThumbnail(item.arcid));
-    const prog = typeof ReadingHistory !== "undefined" ? ReadingHistory.getProgress(item.arcid, item) : null;
-    const hasProgress = prog && prog.lastPage > 1;
-    const totalP = Number(item.pagecount) || (prog ? Number(prog.pagecount) : 0) || 0;
-    const percent = (hasProgress && totalP > 0) ? Math.min(100, Math.round((prog.lastPage / totalP) * 100)) : 0;
-
-    card.innerHTML = `
-      <div class="card-thumb-wrap">
-        <img class="card-thumb" src="${thumbUrl}" loading="lazy" onload="this.parentElement.classList.add('loaded')" onerror="this.classList.add('failed')" alt="${escapeHtml(item.title)}">
-        ${lang ? `<span class="card-badge-top">${lang}</span>` : ""}
-        ${hasProgress ? `<div class="card-progress-bar"><div class="card-progress-fill" style="width: ${percent}%;"></div></div>` : ""}
-      </div>
-      <div class="card-info">
-        <div class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
-        <div class="card-meta">
-          <span class="artist-badge">${escapeHtml(artist || "Unknown")}</span>
-          ${hasProgress ? `<span class="progress-badge">p. ${Number(prog.lastPage) || 1}/${totalP || "?"}</span>` : `<span>${totalP || "?"}p</span>`}
-        </div>
-      </div>
-    `;
-
-    card.addEventListener("click", (e) => {
-      if (e.ctrlKey || e.metaKey || e.button === 1) return;
-      e.preventDefault();
-      if (typeof openDrawer === "function") openDrawer(item);
-    });
-    fragment.appendChild(card);
+    if (typeof createMangaCardElement === "function") fragment.appendChild(createMangaCardElement(item));
   });
   mangaGrid.appendChild(fragment);
 }

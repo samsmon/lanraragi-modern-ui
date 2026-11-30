@@ -1,8 +1,12 @@
 // =========================================================================
-// LANraragi Desktop Ergonomics, URL Routing & PWA Service Worker Sync
+// LANraragi Desktop Ergonomics, Deep-Link Hydration & PWA Service Worker Sync
 // =========================================================================
 
 function syncSidebarActive(viewName) {
+  if (typeof syncNavActiveState === "function") {
+    syncNavActiveState(viewName);
+    return;
+  }
   document.querySelectorAll(".sidebar-nav-item").forEach(i => i.classList.remove("active"));
   const target = document.getElementById(`sidebar-nav-${viewName}`);
   if (target) target.classList.add("active");
@@ -38,7 +42,7 @@ async function handleUrlSearchParam() {
   const arcId = params.get("id");
   if (!arcId) return;
 
-  const pageParam = parseInt(params.get("page"), 10);
+  const rpParam = parseInt(params.get("rp"), 10);
   try {
     const res = await fetch(API.archiveMetadata(arcId));
     if (!res.ok) return;
@@ -46,83 +50,14 @@ async function handleUrlSearchParam() {
     if (!data) return;
     if (!data.arcid) data.arcid = arcId;
 
-    if (!isNaN(pageParam) && pageParam >= 1) {
-      if (typeof openReader === "function") openReader(arcId, pageParam, data.title, false);
+    if (!isNaN(rpParam) && rpParam >= 1) {
+      if (typeof openReader === "function") openReader(arcId, rpParam, data.title, false);
     } else {
       if (typeof openDrawer === "function") openDrawer(data, false);
     }
   } catch (err) {
     console.debug("Failed to load archive from URL id param:", err);
   }
-}
-
-function hookViewSwitching() {
-  if (typeof switchMainView === "function") {
-    const originalSwitchMainView = switchMainView;
-    window.switchMainView = function (viewName) {
-      originalSwitchMainView(viewName);
-      syncSidebarActive(viewName);
-      syncSidebarHistoryCount();
-    };
-  }
-}
-
-function setupUrlRouting() {
-  window.addEventListener("popstate", () => {
-    const readerSettings = document.getElementById("reader-settings-dialog");
-    if (readerSettings && readerSettings.classList.contains("open") && window.innerWidth < 1024) {
-      if (typeof toggleReaderSettings === "function") toggleReaderSettings();
-      return;
-    }
-
-    const readerGridSheet = document.getElementById("reader-grid-sheet");
-    if (readerGridSheet && readerGridSheet.classList.contains("open")) {
-      if (typeof closeReaderGrid === "function") closeReaderGrid(true);
-      return;
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const arcId = params.get("id");
-    const pageParam = parseInt(params.get("page"), 10);
-    const targetPage = (!isNaN(pageParam) && pageParam >= 1) ? pageParam : 1;
-
-    const readerModal = document.getElementById("reader-modal");
-    const isReaderOpen = Boolean(readerModal && readerModal.classList.contains("active"));
-    const sheetEl = document.getElementById("sheet");
-    const isDrawerOpen = Boolean(sheetEl && sheetEl.classList.contains("open"));
-
-    if (arcId) {
-      if (params.has("page")) {
-        if (isDrawerOpen && typeof closeDrawer === "function") closeDrawer(false);
-        if (isReaderOpen && typeof currentReaderArcId !== "undefined" && currentReaderArcId === arcId) {
-          if (typeof isWebtoonMode !== "undefined" && isWebtoonMode && typeof jumpToPage === "function") {
-            jumpToPage(targetPage);
-          } else if (typeof loadPagedPage === "function") {
-            loadPagedPage(targetPage - 1);
-          }
-        } else if (typeof openReader === "function") {
-          openReader(arcId, targetPage, null, false);
-        }
-      } else {
-        if (isReaderOpen && typeof closeReader === "function") closeReader(false);
-        if (!isDrawerOpen) {
-          if (typeof currentArchive !== "undefined" && currentArchive?.arcid === arcId && typeof openDrawer === "function") {
-            openDrawer(currentArchive, false);
-          } else if (typeof ReadingHistory !== "undefined" && ReadingHistory.getProgress(arcId) && typeof openDrawerFromHistory === "function") {
-            openDrawerFromHistory(arcId, false);
-          } else {
-            handleUrlSearchParam();
-          }
-        }
-      }
-    } else {
-      if (isReaderOpen && typeof closeReader === "function") closeReader(false);
-      if (isDrawerOpen && typeof closeDrawer === "function") closeDrawer(false);
-      if (typeof currentPageNum !== "undefined" && currentPageNum !== targetPage) {
-        if (typeof goToPage === "function") goToPage(targetPage, false);
-      }
-    }
-  });
 }
 
 function registerServiceWorker() {
@@ -135,13 +70,13 @@ function registerServiceWorker() {
 
 function initDesktop() {
   setupNativeBackendLink();
-  hookViewSwitching();
   placePagination();
-  syncSidebarActive("library");
+  const initialView = typeof currentView !== "undefined" ? currentView : "library";
+  syncSidebarActive(initialView);
   syncSidebarHistoryCount();
+  if (typeof syncSavedCounts === "function") syncSavedCounts();
   registerServiceWorker();
   handleUrlSearchParam();
-  setupUrlRouting();
 
   const historyBadge = document.getElementById("history-count-badge");
   if (historyBadge && window.MutationObserver) {

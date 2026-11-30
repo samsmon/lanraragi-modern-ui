@@ -1,7 +1,10 @@
 // =========================================================================
-// Reading History & Local Storage Manager
+// Reading History, Local Storage Manager & Server Continue Merge
 // =========================================================================
-const ReadingHistory = {
+let historySourceFilter = "all";
+let serverContinueCache = [];
+
+var ReadingHistory = {
   STORAGE_KEY: "lrr_reading_history",
 
   getAll() {
@@ -37,14 +40,12 @@ const ReadingHistory = {
       const all = this.getAll();
       const existing = all[arcid] || {};
       const activeArchive = (typeof currentArchive !== "undefined" && currentArchive && currentArchive.arcid === arcid) ? currentArchive : null;
-      let title = meta.title || existing.title;
-      if (!title && activeArchive) title = activeArchive.title;
-      let tags = meta.tags !== undefined ? meta.tags : existing.tags;
-      if (tags === undefined && activeArchive) tags = activeArchive.tags;
+      let title = meta.title || existing.title || (activeArchive ? activeArchive.title : "");
+      let tags = meta.tags !== undefined ? meta.tags : (existing.tags !== undefined ? existing.tags : (activeArchive ? activeArchive.tags : ""));
       const totalPages = pagecount || existing.pagecount || (activeArchive ? activeArchive.pagecount : 0) || 0;
 
       all[arcid] = {
-        arcid: arcid,
+        arcid,
         lastPage: page,
         pagecount: totalPages,
         title: title || "Untitled Manga",
@@ -52,8 +53,6 @@ const ReadingHistory = {
         updatedAt: Date.now()
       };
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(all));
-
-      // Asynchronously sync with LANraragi backend without blocking
       this.syncBackend(arcid, page);
     } catch (e) {
       console.warn("Failed to save reading history:", e);
@@ -82,52 +81,93 @@ const ReadingHistory = {
   },
 
   clearAll() {
-    try {
-      localStorage.removeItem(this.STORAGE_KEY);
-    } catch (e) {
-      console.warn("Failed to clear reading history:", e);
-    }
+    try { localStorage.removeItem(this.STORAGE_KEY); } catch (e) {}
   },
 
   getList() {
-    const all = this.getAll();
-    return Object.values(all).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return Object.values(this.getAll()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }
 };
 
-// =========================================================================
-// History View & Progress UI Helpers
-// =========================================================================
-function renderHistoryView() {
+function mergeHistoryItems(localItems, serverItems) {
+  const byId = new Map();
+  localItems.forEach((item) => {
+    if (item?.arcid) byId.set(item.arcid, { ...item, source: "local" });
+  });
+  serverItems.forEach((srv) => {
+    if (!srv?.arcid) return;
+    const srvEntry = {
+      arcid: srv.arcid,
+      lastPage: Number(srv.progress) || 1,
+      pagecount: Number(srv.pagecount) || 0,
+      title: srv.title || "Untitled Manga",
+      tags: srv.tags || "",
+      updatedAt: srv.lastreadtime ? Number(srv.lastreadtime) * 1000 : 0,
+      source: "server"
+    };
+    const existing = byId.get(srv.arcid);
+    if (!existing) {
+      byId.set(srv.arcid, srvEntry);
+    } else {
+      const pickServer = srvEntry.updatedAt > (existing.updatedAt || 0);
+      byId.set(srv.arcid, {
+        arcid: srv.arcid,
+        lastPage: pickServer ? srvEntry.lastPage : existing.lastPage,
+        pagecount: existing.pagecount || srvEntry.pagecount,
+        title: existing.title || srvEntry.title,
+        tags: existing.tags || srvEntry.tags,
+        updatedAt: Math.max(existing.updatedAt || 0, srvEntry.updatedAt || 0),
+        source: "both"
+      });
+    }
+  });
+  return Array.from(byId.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+function setHistorySourceFilter(src) {
+  historySourceFilter = src || "all";
+  drawHistoryList();
+}
+
+function drawHistoryList() {
   const container = document.getElementById("history-list");
   const badge = document.getElementById("history-count-badge");
   const sidebarBadge = document.getElementById("sidebar-history-count");
   if (!container) return;
 
-  const items = ReadingHistory.getList();
-  if (badge) badge.innerText = `${items.length} ${items.length === 1 ? "item" : "items"}`;
-  if (sidebarBadge) sidebarBadge.innerText = items.length;
+  const localItems = ReadingHistory.getList();
+  const merged = mergeHistoryItems(localItems, serverContinueCache);
+  const filtered = merged.filter((item) => {
+    if (historySourceFilter === "local") return item.source === "local" || item.source === "both";
+    if (historySourceFilter === "server") return item.source === "server" || item.source === "both";
+    return true;
+  });
 
-  if (items.length === 0) {
-    container.innerHTML = `
+  if (badge) badge.innerText = `${filtered.length} ${filtered.length === 1 ? "item" : "items"}`;
+  if (sidebarBadge) sidebarBadge.innerText = localItems.length;
+  if (typeof currentArchiveList !== "undefined" && document.getElementById("view-history")?.classList.contains("active")) {
+    currentArchiveList = filtered;
+  }
+
+  const pillsHtml = `
+    <div class="history-filter-pills">
+      <button type="button" class="badge${historySourceFilter === "all" ? " active" : ""}" aria-pressed="${historySourceFilter === "all"}" onclick="setHistorySourceFilter('all')">All (${merged.length})</button>
+      <button type="button" class="badge${historySourceFilter === "local" ? " active" : ""}" aria-pressed="${historySourceFilter === "local"}" onclick="setHistorySourceFilter('local')">This Device</button>
+      <button type="button" class="badge${historySourceFilter === "server" ? " active" : ""}" aria-pressed="${historySourceFilter === "server"}" onclick="setHistorySourceFilter('server')">Server Continue</button>
+    </div>`;
+
+  if (filtered.length === 0) {
+    container.innerHTML = pillsHtml + `
       <div class="history-empty-state">
-        <svg style="width: 48px; height: 48px; color: var(--muted);" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
+        <svg aria-hidden="true" style="width: 48px; height: 48px; color: var(--muted);" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <div style="font-size: 15px; font-weight: 600; color: var(--foreground);">No reading history yet</div>
-        <div style="font-size: 13px; max-width: 320px; line-height: 1.4;">
-          Manga you read will automatically be recorded here with your current progress.
-        </div>
-        <button class="btn btn-secondary" onclick="switchMainView('library')" style="margin-top: 8px;">
-          Browse Library
-        </button>
-      </div>
-    `;
+        <div style="font-size: 13px; max-width: 320px; line-height: 1.4;">Manga you read on this device or server will appear here with your progress.</div>
+        <a class="btn btn-secondary" href="?page=1" onclick="return handleSpaLinkClick(event, () => switchMainView('library'))">Browse Library</a>
+      </div>`;
     return;
   }
 
-  container.innerHTML = items.map(item => {
+  const cardsHtml = filtered.map(item => {
     const thumbUrl = escapeHtml(API.archiveThumbnail(item.arcid));
     const safeArcIdAttr = escapeHtml(item.arcid);
     const safeArcIdJs = escapeJs(item.arcid);
@@ -135,66 +175,81 @@ function renderHistoryView() {
     const curP = Number(item.lastPage) || 1;
     const percent = totalP > 0 ? Math.min(100, Math.round((curP / totalP) * 100)) : 0;
     const timeAgo = escapeHtml(formatRelativeTime(item.updatedAt));
+    const detailHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: null }) : `?id=${encodeURIComponent(item.arcid)}`);
+    const resumeHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: curP }) : `?id=${encodeURIComponent(item.arcid)}&rp=${curP}`);
+    const startHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: 1 }) : `?id=${encodeURIComponent(item.arcid)}&rp=1`);
+    const sourceLabel = item.source === "server" ? "Server" : (item.source === "both" ? "Synced" : "Local");
 
     return `
       <div class="history-card" data-arcid="${safeArcIdAttr}">
-        <div class="history-thumb-wrap" onclick="openDrawerFromHistory('${safeArcIdJs}')" title="View details">
+        <a class="history-thumb-wrap" href="${detailHref}" onclick="return handleSpaLinkClick(event, () => openDrawerFromHistory('${safeArcIdJs}'))" title="View details">
           <img class="history-thumb" src="${thumbUrl}" loading="lazy" alt="${escapeHtml(item.title)}">
-        </div>
+        </a>
         <div class="history-details">
-          <div class="history-title" onclick="openDrawerFromHistory('${safeArcIdJs}')" title="${escapeHtml(item.title)}">
-            ${escapeHtml(item.title)}
-          </div>
+          <a class="history-title" href="${detailHref}" onclick="return handleSpaLinkClick(event, () => openDrawerFromHistory('${safeArcIdJs}'))" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</a>
           <div class="history-meta-row">
             <span style="font-weight: 500; color: var(--foreground);">Page ${curP} of ${totalP || "?"} (${percent}%)</span>
             <span>&bull;</span>
-            <span>${timeAgo}</span>
+            <span>${timeAgo || "Saved"}</span>
+            <span class="history-source-tag">${sourceLabel}</span>
           </div>
-          <div class="history-progress-track">
-            <div class="history-progress-fill" style="width: ${percent}%;"></div>
-          </div>
+          <div class="history-progress-track"><div class="history-progress-fill" style="width: ${percent}%;"></div></div>
           <div class="history-actions">
-            <button class="btn btn-default" style="height: 28px; font-size: 11.5px; padding: 0 12px; gap: 5px;" onclick="openReader('${safeArcIdJs}', ${curP})">
-              <svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <a class="btn btn-default btn-compact" href="${resumeHref}" onclick="return handleSpaLinkClick(event, () => openReader('${safeArcIdJs}', ${curP}))">
+              <svg aria-hidden="true" style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               Resume (p. ${curP})
-            </button>
-            <button class="btn btn-outline" style="height: 28px; font-size: 11.5px; padding: 0 10px; gap: 4px;" onclick="openReader('${safeArcIdJs}', 1)">
-              <svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+            </a>
+            <a class="btn btn-outline btn-compact" href="${startHref}" onclick="return handleSpaLinkClick(event, () => openReader('${safeArcIdJs}', 1))">
+              <svg aria-hidden="true" style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
               From Start
-            </button>
-            <button class="btn btn-ghost btn-icon" style="height: 28px; width: 28px; margin-left: auto; color: var(--muted);" title="Remove from history" onclick="removeHistoryItem('${safeArcIdJs}')">
-              <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
+            </a>
+            ${item.source !== "server" ? `<button type="button" class="btn btn-ghost btn-icon" style="height: 28px; width: 28px; margin-left: auto; color: var(--muted);" title="Remove from local history" onclick="removeHistoryItem('${safeArcIdJs}')"><svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>` : ""}
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join("");
+
+  container.innerHTML = pillsHtml + cardsHtml;
+}
+
+async function renderHistoryView() {
+  drawHistoryList();
+  try {
+    const res = await fetch(`${API.SEARCH}?sortby=lastread&order=desc&hidecompleted=true&length=24`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.data)) {
+        serverContinueCache = data.data.filter(d => (Number(d.progress) || 0) > 0);
+        drawHistoryList();
+      }
+    }
+  } catch (err) {
+    console.debug("Server continue fetch unavailable:", err);
+  }
 }
 
 function openDrawerFromHistory(arcid, pushHistory = true) {
-  const prog = ReadingHistory.getProgress(arcid);
-  if (!prog) return;
-  if (typeof openDrawer === "function") {
-    openDrawer({
-      arcid: prog.arcid,
-      title: prog.title,
-      tags: prog.tags || "",
-      pagecount: prog.pagecount || 0
-    }, pushHistory);
-  }
+  const prog = ReadingHistory.getProgress(arcid) || serverContinueCache.find(s => s.arcid === arcid);
+  if (!prog || typeof openDrawer !== "function") return;
+  openDrawer({
+    arcid: prog.arcid,
+    title: prog.title,
+    tags: prog.tags || "",
+    pagecount: prog.pagecount || 0,
+    progress: prog.progress || prog.lastPage
+  }, pushHistory);
 }
 
 function removeHistoryItem(arcid) {
   ReadingHistory.removeProgress(arcid);
-  renderHistoryView();
+  drawHistoryList();
   updateCardProgressUI(arcid);
 }
 
 function clearReadingHistoryPrompt() {
-  if (confirm("Are you sure you want to clear your entire reading history?")) {
+  if (confirm("Are you sure you want to clear your local reading history?")) {
     ReadingHistory.clearAll();
-    renderHistoryView();
+    drawHistoryList();
     document.querySelectorAll(".card-progress-bar").forEach(b => b.remove());
     document.querySelectorAll(".progress-badge").forEach(b => { b.className = ""; });
   }

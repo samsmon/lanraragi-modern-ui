@@ -173,27 +173,25 @@ main.main-content {
 
 /* Spinner */
 .spinner {
-  width: 16px;
-  height: 16px;
+  width: 16px; height: 16px;
   border: 2px solid var(--border);
   border-top-color: var(--foreground);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Floating Pagination Bar in Footer */
 .footer-pagination-wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
   width: 100%;
-  max-width: 600px;
+  max-width: 650px;
   margin: 0 auto;
-  padding: 2px 0 6px 0;
+  padding: 6px 0 10px 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 .footer-pagination-wrap .btn-icon { width: 28px; height: 28px; }
@@ -220,10 +218,7 @@ main.main-content {
 }
 .page-num-input:focus { border-color: var(--ring); }
 .page-num-input::-webkit-outer-spin-button,
-.page-num-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
+.page-num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* App Footer (Search + Language Filter + Navigation at Bottom) */
 footer.app-footer {
@@ -292,7 +287,8 @@ footer.app-footer.footer-hidden { transform: translateY(115%); }
   border: none;
   cursor: pointer;
   transition: color 0.15s ease;
-  padding: 3px 8px;
+  padding: 3px 4px;
+  min-width: 0;
   border-radius: var(--radius-sm);
 }
 .nav-tab:hover, .nav-tab.active { color: var(--foreground); }

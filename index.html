@@ -22,25 +22,27 @@
   <link rel="stylesheet" href="css/desktop.css">
   <link rel="stylesheet" href="css/folders.css">
   <link rel="stylesheet" href="css/filters.css">
+  <link rel="stylesheet" href="css/collections.css">
 </head>
 <body>
   <!-- Desktop Left Sidebar -->
   <aside class="app-sidebar" id="app-sidebar">
     <div class="sidebar-header">
-      <div class="sidebar-brand">
-        <div class="sidebar-brand-icon"><svg style="width: 17px; height: 17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg></div>
+      <a class="sidebar-brand" href="?page=1" onclick="return handleSpaLinkClick(event, () => switchMainView('library'))">
+        <div class="sidebar-brand-icon"><svg aria-hidden="true" style="width: 17px; height: 17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg></div>
         <span>LANraragi</span>
-      </div>
+      </a>
       <span class="sidebar-brand-badge">MODERN</span>
     </div>
-    <nav class="sidebar-nav">
-      <button class="sidebar-nav-item active" id="sidebar-nav-library" onclick="switchMainView('library')"><span class="sidebar-nav-left"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg> Library</span></button>
-      <button class="sidebar-nav-item" id="sidebar-nav-explore" onclick="switchMainView('explore')"><span class="sidebar-nav-left"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Browse Tags</span></button>
-      <button class="sidebar-nav-item" id="sidebar-nav-history" onclick="switchMainView('history')"><span class="sidebar-nav-left"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</span><span class="sidebar-badge" id="sidebar-history-count">0</span></button>
-      <button class="sidebar-nav-item" id="sidebar-nav-random" onclick="triggerRandom()"><span class="sidebar-nav-left"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.5-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg> Random</span></button>
+    <nav class="sidebar-nav" aria-label="Primary">
+      <a class="sidebar-nav-item active" id="sidebar-nav-library" href="?page=1" aria-current="page" onclick="return handleSpaLinkClick(event, () => switchMainView('library'))"><span class="sidebar-nav-left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg> Library</span></a>
+      <a class="sidebar-nav-item" id="sidebar-nav-explore" href="?view=explore" onclick="return handleSpaLinkClick(event, () => switchMainView('explore'))"><span class="sidebar-nav-left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Browse Tags</span></a>
+      <a class="sidebar-nav-item" id="sidebar-nav-saved" href="?view=saved" onclick="return handleSpaLinkClick(event, () => switchMainView('saved'))"><span class="sidebar-nav-left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Saved</span><span class="sidebar-badge" id="sidebar-saved-count">0</span></a>
+      <a class="sidebar-nav-item" id="sidebar-nav-history" href="?view=history" onclick="return handleSpaLinkClick(event, () => switchMainView('history'))"><span class="sidebar-nav-left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</span><span class="sidebar-badge" id="sidebar-history-count">0</span></a>
+      <a class="sidebar-nav-item" id="sidebar-nav-random" href="?view=random" onclick="return handleSpaLinkClick(event, () => switchMainView('random'))"><span class="sidebar-nav-left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.5-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg> Random</span></a>
       <div class="sidebar-folders" id="sidebar-folders" hidden></div>
     </nav>
-    <div class="sidebar-footer"><a href="/" id="native-lrr-link" target="_blank" rel="noopener" class="sidebar-ext-link"><span>Native LANraragi</span><svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><div class="sidebar-meta-row"><span>Backend</span><span>:8123</span></div></div>
+    <div class="sidebar-footer"><a href="/" id="native-lrr-link" target="_blank" rel="noopener" class="sidebar-ext-link"><span>Native LANraragi</span><svg aria-hidden="true" style="width: 12px; height: 12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a><div class="sidebar-meta-row"><span>Backend</span><span>:8123</span></div></div>
   </aside>
 
   <!-- Main Content Area -->
@@ -50,18 +52,14 @@
       <div class="status-summary">
         <div style="display: flex; align-items: center; gap: 8px;">
           <strong id="library-count-text">Loading archives...</strong>
-          <span id="current-filter-badge" style="display: none;" class="badge" onclick="clearSearch()">
-            <span id="current-filter-text"></span> &times;
-          </span>
+          <span id="current-filter-badge" style="display: none;" class="badge" onclick="clearSearch()"><span id="current-filter-text"></span> &times;</span>
         </div>
       </div>
       <div class="folder-chips" id="folder-chips"></div>
-      <div class="grid-container grid-comfortable" id="manga-grid">
-        <!-- Manga Cards dynamically rendered here -->
-      </div>
+      <div class="grid-container grid-comfortable" id="manga-grid"></div>
     </div>
 
-    <!-- PANE 2: Explore & Browse by Taxonomy (Artists, Groups, Tags) -->
+    <!-- PANE 2: Explore & Browse by Taxonomy -->
     <div id="view-explore" class="view-pane">
       <div class="explore-header">
         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -71,32 +69,53 @@
               <option value="count">Most Works</option>
               <option value="name">Name (A-Z)</option>
             </select>
-            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            <svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </div>
         </div>
-
-        <!-- Taxonomy Namespace Tabs -->
         <div class="taxonomy-tabs">
           <button class="badge active" onclick="switchTaxonomyNamespace('artist', this)">Artists</button><button class="badge" onclick="switchTaxonomyNamespace('group', this)">Groups</button><button class="badge" onclick="switchTaxonomyNamespace('character', this)">Characters</button><button class="badge" onclick="switchTaxonomyNamespace('', this)">Tags</button><button class="badge" onclick="switchTaxonomyNamespace('publisher', this)">Publishers</button><button class="badge" onclick="switchTaxonomyNamespace('series', this)">Series</button>
         </div>
-
-        <!-- Filter within taxonomy -->
         <input type="text" id="taxonomy-search-input" class="input" placeholder="Filter in this list..." oninput="filterTaxonomyList(this.value)">
       </div>
-
-      <!-- Taxonomy Tags Grid -->
-      <div class="taxonomy-grid" id="taxonomy-grid">
-        <div class="spinner"></div>
-      </div>
+      <div class="taxonomy-grid" id="taxonomy-grid"><div class="spinner"></div></div>
     </div>
 
-    <!-- PANE 3: Reading History View -->
+    <!-- PANE 3: Saved / Read Later View -->
+    <div id="view-saved" class="view-pane">
+      <div class="view-header-bar">
+        <div class="view-header-title">
+          <h2 style="font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;"><svg aria-hidden="true" style="width: 17px; height: 17px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Saved</h2>
+          <span class="badge" id="saved-count-badge">0 items</span>
+        </div>
+        <div class="view-header-actions">
+          <button type="button" class="btn btn-outline btn-compact" onclick="exportSavedArchives()">Export JSON</button>
+          <button type="button" class="btn btn-outline btn-compact" onclick="triggerImportSaved()">Import JSON</button>
+          <input type="file" id="saved-import-input" accept="application/json,.json" hidden onchange="handleImportSavedFile(this)">
+          <button type="button" class="btn btn-outline btn-compact" onclick="clearSavedPrompt()">Clear All</button>
+        </div>
+      </div>
+      <div class="grid-container grid-comfortable" id="saved-grid"></div>
+    </div>
+
+    <!-- PANE 4: Reading History View -->
     <div id="view-history" class="view-pane">
       <div class="history-header">
-        <div class="history-title-wrap"><h2 style="font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;"><svg style="width: 17px; height: 17px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Reading History</h2><span class="badge" id="history-count-badge">0 items</span></div>
-        <button class="btn btn-outline" id="btn-clear-history" onclick="clearReadingHistoryPrompt()" style="height: 28px; font-size: 11.5px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px;"><svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Clear History</button>
+        <div class="history-title-wrap"><h2 style="font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;"><svg aria-hidden="true" style="width: 17px; height: 17px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Reading History</h2><span class="badge" id="history-count-badge">0 items</span></div>
+        <button class="btn btn-outline btn-compact" id="btn-clear-history" onclick="clearReadingHistoryPrompt()"><svg aria-hidden="true" style="width: 13px; height: 13px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Clear History</button>
       </div>
       <div class="history-list" id="history-list"></div>
+    </div>
+
+    <!-- PANE 5: 6 Random Recommendations View -->
+    <div id="view-random" class="view-pane">
+      <div class="view-header-bar">
+        <div class="view-header-title">
+          <h2 style="font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;"><svg aria-hidden="true" style="width: 17px; height: 17px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.5-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg> Random Picks</h2>
+          <span class="badge" id="random-status-text">6 picks</span>
+        </div>
+        <button type="button" class="btn btn-default btn-compact" id="btn-shuffle-random" onclick="loadRandomRecommendations(true)">Shuffle 6</button>
+      </div>
+      <div class="grid-container grid-comfortable" id="random-grid"></div>
     </div>
   </main>
 
@@ -109,11 +128,8 @@
 
   <!-- Fullscreen Modern Reader Modal -->
   <div class="reader-modal" id="reader-modal">
-    <!-- Reader Canvas -->
     <div class="reader-canvas" id="reader-canvas">
-      <div class="reader-skeleton" id="reader-skeleton" style="display: none;">
-        <div class="skeleton reader-skeleton-page"></div>
-      </div>
+      <div class="reader-skeleton" id="reader-skeleton" style="display: none;"><div class="skeleton reader-skeleton-page"></div></div>
       <div class="paged-view" id="paged-view">
         <div class="paged-touch-left" onclick="handleTouchLeft()"></div>
         <div class="paged-touch-mid" onclick="toggleReaderOverlay()"></div>
@@ -125,53 +141,39 @@
       </div>
       <div class="webtoon-view" id="webtoon-view"></div>
     </div>
-
+    <div class="reader-next-banner" id="reader-next-banner" aria-live="polite"></div>
     <div class="reader-screen-progress" id="reader-screen-progress">
       <div class="reader-progress-bar" id="reader-screen-progress-bar" style="width: 0%;"></div>
       <div class="reader-page-badge" id="scrubber-counter" onclick="openReaderGrid()" title="Pages Overview">1 / 1</div>
     </div>
-    <!-- Reader Footer Overlay (All Controls) -->
     <div class="reader-overlay reader-bottom" id="reader-bottom">
       <div class="reader-controls-row">
         <div class="reader-controls-left">
-          <button class="btn btn-secondary btn-icon" onclick="closeReader()" title="Back to Library"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="btn btn-secondary btn-icon" onclick="closeReader()" title="Back to Library"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
           <div class="reader-title" id="reader-title" onclick="openCurrentReaderInfo()" title="View manga info" role="button" tabindex="0">Manga Title</div>
         </div>
         <div class="reader-controls-right">
-          <button class="btn btn-secondary btn-icon" onclick="openReaderGrid()" title="Pages Overview / Library"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></button>
-          <button class="btn btn-secondary btn-icon" id="reader-spread-btn" onclick="toggleSpreadMode()" title="Single Page"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/></svg></button>
-          <button class="btn btn-secondary btn-icon" id="reader-settings-btn" onclick="toggleReaderSettings()" title="Reader Settings"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button type="button" class="btn btn-secondary btn-icon btn-save-toggle" id="reader-save-btn" onclick="toggleReaderSave()" aria-pressed="false" title="Save for later"><svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+          <button class="btn btn-secondary btn-icon" onclick="openReaderGrid()" title="Pages Overview / Library"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></button>
+          <button class="btn btn-secondary btn-icon" id="reader-spread-btn" onclick="toggleSpreadMode()" title="Single Page"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/></svg></button>
+          <button class="btn btn-secondary btn-icon" id="reader-settings-btn" onclick="toggleReaderSettings()" title="Reader Settings"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
       </div>
       <div class="reader-settings-backdrop" id="reader-settings-backdrop" onclick="toggleReaderSettings()"></div>
       <div class="reader-settings-dialog" id="reader-settings-dialog">
         <div class="sheet-handle-bar" onclick="toggleReaderSettings()"><div class="sheet-handle"></div></div>
-        <div class="settings-header">
-          <span style="font-weight: 600; font-size: 13px;">Reader Settings</span>
-          <button class="btn btn-ghost btn-icon" onclick="toggleReaderSettings()" style="width: 24px; height: 24px;">✕</button>
-        </div>
+        <div class="settings-header"><span style="font-weight: 600; font-size: 13px;">Reader Settings</span><button class="btn btn-ghost btn-icon" onclick="toggleReaderSettings()" style="width: 24px; height: 24px;">✕</button></div>
         <div class="settings-body">
-          <div class="settings-group">
-            <div class="settings-label">Reading Direction</div>
-            <div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-dir-rtl" onclick="setReadingDirection('RTL')" style="flex: 1;">RTL (Manga)</button><button class="tab-trigger" id="setting-dir-ltr" onclick="setReadingDirection('LTR')" style="flex: 1;">LTR (Western)</button></div>
-          </div>
-          <div class="settings-group">
-            <div class="settings-label">Spread Mode</div>
-            <div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-spread-single" onclick="setSpreadMode(false)" style="flex: 1;">1 Page</button><button class="tab-trigger" id="setting-spread-double" onclick="setSpreadMode(true)" style="flex: 1;">2 Pages</button></div>
-          </div>
-          <div class="settings-group">
-            <div class="settings-label">View Mode</div>
-            <div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-mode-paged" onclick="setReaderMode('paged')" style="flex: 1;">Paged</button><button class="tab-trigger" id="setting-mode-webtoon" onclick="setReaderMode('webtoon')" style="flex: 1;">Webtoon</button></div>
-          </div>
+          <div class="settings-group"><div class="settings-label">Reading Direction</div><div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-dir-rtl" onclick="setReadingDirection('RTL')" style="flex: 1;">RTL (Manga)</button><button class="tab-trigger" id="setting-dir-ltr" onclick="setReadingDirection('LTR')" style="flex: 1;">LTR (Western)</button></div></div>
+          <div class="settings-group"><div class="settings-label">Spread Mode</div><div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-spread-single" onclick="setSpreadMode(false)" style="flex: 1;">1 Page</button><button class="tab-trigger" id="setting-spread-double" onclick="setSpreadMode(true)" style="flex: 1;">2 Pages</button></div></div>
+          <div class="settings-group"><div class="settings-label">View Mode</div><div class="tabs-list" style="width: 100%;"><button class="tab-trigger active" id="setting-mode-paged" onclick="setReaderMode('paged')" style="flex: 1;">Paged</button><button class="tab-trigger" id="setting-mode-webtoon" onclick="setReaderMode('webtoon')" style="flex: 1;">Webtoon</button></div></div>
         </div>
       </div>
     </div>
-
-    <!-- Reader Pages Grid Sheet -->
     <div class="reader-grid-backdrop" id="reader-grid-backdrop" onclick="closeReaderGrid()"></div>
     <div class="reader-grid-sheet" id="reader-grid-sheet">
       <div class="grid-sheet-header">
-        <button class="btn btn-secondary btn-icon" onclick="closeReaderGrid()" title="Back to Reader"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="btn btn-secondary btn-icon" onclick="closeReaderGrid()" title="Back to Reader"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
         <div style="font-size: 13.5px; font-weight: 600;">Pages Overview (<span id="grid-sheet-total">0</span>)</div>
         <button class="btn btn-secondary btn-icon" onclick="closeReaderGrid()" title="Close">✕</button>
       </div>
@@ -181,71 +183,47 @@
 
   <!-- App Footer: Search, Language Filter & Navigation at Bottom -->
   <footer class="app-footer" id="app-footer">
-    <!-- Floating Pagination Row -->
-    <div class="footer-pagination-wrap" id="footer-pagination-wrap">
-      <button class="btn btn-secondary btn-icon" id="page-first-btn" onclick="goToPage(1)" title="First Page"><svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>
-      <button class="btn btn-secondary" id="page-prev-btn" onclick="goToPage(currentPageNum - 1)"><svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg> Prev</button>
-      <div class="page-indicator">
-        <span>Page</span>
-        <input type="number" id="page-input" class="page-num-input" min="1" value="1" onkeydown="if(event.key==='Enter') goToPage(parseInt(this.value))" onblur="handlePageInputBlur(this.value)">
-        <span>/ <strong id="page-total-text">1</strong></span>
-      </div>
-      <button class="btn btn-secondary" id="page-next-btn" onclick="goToPage(currentPageNum + 1)">Next <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-      <button class="btn btn-secondary btn-icon" id="page-last-btn" onclick="goToPage(totalPages)" title="Last Page"><svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg></button>
-    </div>
-
+    <div class="footer-pagination-wrap" id="footer-pagination-wrap"></div>
     <div class="footer-search-wrap">
       <div class="footer-search-row">
         <div class="search-box" style="position: relative;">
           <div class="search-suggestions-box" id="search-suggestions"></div>
-          <div class="search-icon"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <div class="search-icon"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
           <input type="text" id="search-input" class="input" placeholder="Search title, artist:..., -tag..." oninput="handleSearchInput(this.value)" onkeydown="handleSearchKeyDown(event)" autocomplete="off">
           <button class="clear-btn" id="clear-search-btn" onclick="clearSearch()" title="Clear search">✕</button>
         </div>
-        <button class="btn btn-secondary btn-icon filter-toggle-btn" id="filter-toggle-btn" onclick="toggleFilterPanel()" title="Filters" aria-expanded="false"><svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>
+        <button class="btn btn-secondary btn-icon filter-toggle-btn" id="filter-toggle-btn" onclick="toggleFilterPanel()" title="Filters" aria-expanded="false"><svg aria-hidden="true" style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg></button>
       </div>
-
-      <!-- Language Filter Chips, Sort By & Density Toggle -->
       <div class="filter-row">
-        <button type="button" class="badge active" id="filter-chip-all" onclick="applyLanguageFilter('', this)">All</button><button type="button" class="badge" id="filter-chip-en" onclick="applyLanguageFilter('language:en', this)">English</button><button type="button" class="badge" id="filter-chip-ja" onclick="applyLanguageFilter('language:ja', this)">Japanese</button>
+        <a class="badge active" id="filter-chip-all" href="?page=1" aria-current="page" onclick="return handleSpaLinkClick(event, () => applyLanguageFilter(''))">All</a><a class="badge" id="filter-chip-en" href="?lang=language%3Aen" onclick="return handleSpaLinkClick(event, () => applyLanguageFilter('language:en'))">English</a><a class="badge" id="filter-chip-ja" href="?lang=language%3Aja" onclick="return handleSpaLinkClick(event, () => applyLanguageFilter('language:ja'))">Japanese</a>
         <div style="display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0;">
           <div class="select-wrap select-wrap-compact">
-            <select id="read-filter-select" class="select select-compact" onchange="applyReadFilter(this.value)" aria-label="Read status">
-              <option value="">All Status</option>
-              <option value="new">Unread</option>
-              <option value="continue">Continue</option>
-            </select>
-            <svg style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            <select id="read-filter-select" class="select select-compact" onchange="applyReadFilter(this.value)" aria-label="Read status"><option value="">All Status</option><option value="new">Unread</option><option value="continue">Continue</option></select>
+            <svg aria-hidden="true" style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </div>
           <div class="select-wrap select-wrap-compact">
-            <select id="sort-select" class="select select-compact" onchange="changeSort(this.value)">
-              <option value="date_added:desc">Newest Added</option>
-              <option value="date_added:asc">Oldest Added</option>
-              <option value="title:asc">Title (A-Z)</option>
-              <option value="title:desc">Title (Z-A)</option>
-              <option value="pagecount:desc">Pages (High to Low)</option>
-            </select>
-            <svg style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            <select id="sort-select" class="select select-compact" onchange="changeSort(this.value)"><option value="date_added:desc">Newest Added</option><option value="date_added:asc">Oldest Added</option><option value="title:asc">Title (A-Z)</option><option value="title:desc">Title (Z-A)</option><option value="pagecount:desc">Pages (High to Low)</option></select>
+            <svg aria-hidden="true" style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </div>
-          <button class="btn btn-secondary btn-icon" id="btn-view-toggle" title="Toggle Grid Density" onclick="toggleDensity()" style="height: 28px; width: 28px;">
-            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          </button>
+          <button class="btn btn-secondary btn-icon" id="btn-view-toggle" title="Toggle Grid Density" onclick="toggleDensity()" style="height: 28px; width: 28px;"><svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></button>
         </div>
       </div>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="bottom-nav-inner">
-      <button class="nav-tab active" id="nav-tab-library" onclick="switchMainView('library')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg> Library</button>
-      <button class="nav-tab" id="nav-tab-explore" onclick="switchMainView('explore')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Browse Tags</button>
-      <button class="nav-tab" id="nav-tab-history" onclick="switchMainView('history')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</button>
-      <button class="nav-tab" onclick="triggerRandom()"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.5-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg> Random</button>
+    <nav class="bottom-nav-inner" aria-label="Bottom Navigation">
+      <a class="nav-tab active" id="nav-tab-library" href="?page=1" aria-current="page" onclick="return handleSpaLinkClick(event, () => switchMainView('library'))"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg> Library</a>
+      <a class="nav-tab" id="nav-tab-explore" href="?view=explore" onclick="return handleSpaLinkClick(event, () => switchMainView('explore'))"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Tags</a>
+      <a class="nav-tab" id="nav-tab-saved" href="?view=saved" onclick="return handleSpaLinkClick(event, () => switchMainView('saved'))"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Saved</a>
+      <a class="nav-tab" id="nav-tab-history" href="?view=history" onclick="return handleSpaLinkClick(event, () => switchMainView('history'))"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</a>
+      <a class="nav-tab" id="nav-tab-random" href="?view=random" onclick="return handleSpaLinkClick(event, () => switchMainView('random'))"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.5-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg> Random</a>
     </nav>
   </footer>
 
   <!-- Core Modular Scripts -->
   <script src="js/api.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/collections.js"></script>
   <script src="js/history.js"></script>
+  <script src="js/random.js"></script>
   <script src="js/search.js"></script>
   <script src="js/taxonomy.js"></script>
   <script src="js/drawer.js"></script>

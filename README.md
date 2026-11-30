@@ -96,6 +96,8 @@ flowchart TD
         <li><strong>Server-Synced Reading Progress</strong>: Automatic progress logging across Paged and Webtoon modes with resume indicators, history timeline view, and visual read badges on library cards.</li>
         <li><strong>Progressive Web App (PWA)</strong>: Full web app manifest and Service Worker (<code>sw.js</code>) caching core assets for near-instant boot times and offline asset resilience.</li>
         <li><strong>Modular Clean Architecture</strong>: Decomposed into atomic CSS and JavaScript modules adhering to strict anti-monolith file standards (&lt; 300 lines per module).</li>
+        <li><strong>Saved Queue &amp; 6 Random Picks</strong>: Unified bookmark/read-later flag persisted in <code>localStorage</code> with JSON export/import and cross-tab sync, plus a 6-item Random Picks view with reroll and Back retention.</li>
+        <li><strong>URL Back Routing &amp; New-Tab Links</strong>: Centralized <code>popstate</code> router separating catalog <code>?page=</code> from reader <code>?rp=</code>, numbered page links, and real <code>&lt;a href&gt;</code> navigation across cards, drawers, history, folders, and tags.</li>
         <li><strong>Turnkey Nginx Sidecar</strong>: Pre-configured reverse proxy container eliminating CORS configuration headaches on your primary server.</li>
       </ul>
     </td>
@@ -241,6 +243,6 @@ Distributed under the [MIT License](LICENSE) © [samsmon](https://github.com/sam
 
 <div align="right"><a href="#top">Back to top ↑</a></div>
 
-## Read Status Filter
+## Read Status Filter & Navigation
 
-`Unread` lists archives LANraragi still flags as new; the reader clears that flag when it opens an archive. `Continue` lists started, unfinished archives, most recently read first. Both combine with folder, language and search, and Random follows the same filters. On mobile these controls sit behind the filter button next to the search box.
+`Unread` lists archives LANraragi still flags as new; the reader clears that flag when it opens an archive. `Continue` lists started, unfinished archives, most recently read first. Both combine with folder, language and search, and `Random` picks 6 matching titles in a dedicated view with reroll and Back retention. `Saved` keeps your bookmark/read-later queue in `localStorage` (with JSON export/import and cross-tab sync), `History` merges local progress with `Server Continue`, reader preferences persist locally, and the reader offers an `Up Next` prompt at the end of an archive. On mobile these filter controls sit behind the filter button next to the search box.

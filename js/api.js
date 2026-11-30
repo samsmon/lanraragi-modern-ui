@@ -3,6 +3,7 @@
 // =========================================================================
 const API = {
   SEARCH: "/api/search",
+  SEARCH_RANDOM: "/api/search/random",
   ARCHIVES: "/api/archives",
   STATS: "/api/database/stats",
   CATEGORIES: "/api/categories",

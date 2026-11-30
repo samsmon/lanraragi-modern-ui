@@ -1,49 +1,64 @@
 // =========================================================================
-// Fullscreen Modern Reader Core Logic & State
+// Fullscreen Modern Reader Core Logic & Preferences Persistence
 // =========================================================================
+const READER_PREFS_KEY = "lrr_reader_prefs";
 let currentReaderArcId = null, currentPages = [], currentPageIndex = 0;
 let isWebtoonMode = false, isOverlayVisible = true, readingDirection = "RTL", isDoublePage = false;
 let readerOpenToken = 0, webtoonSaveTimer = null;
 
-async function openCurrentReaderInfo() {
-  if (!currentReaderArcId) return;
-  if (typeof currentArchive !== "undefined" && currentArchive?.arcid === currentReaderArcId && currentArchive.tags) {
-    if (typeof openDrawer === "function") openDrawer(currentArchive);
-    return;
-  }
+function loadReaderPrefs() {
   try {
-    const res = await fetch(API.archiveMetadata(currentReaderArcId));
-    const data = res.ok ? await res.json() : null;
-    if (data) {
-      data.arcid = data.arcid || currentReaderArcId;
-      currentArchive = data;
-      if (typeof openDrawer === "function") openDrawer(data);
-    }
-  } catch (err) {
-    console.debug("Failed to load metadata for reader info:", err);
-  }
+    const raw = localStorage.getItem(READER_PREFS_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.readingDirection === "RTL" || p.readingDirection === "LTR") readingDirection = p.readingDirection;
+    if (typeof p.isDoublePage === "boolean") isDoublePage = p.isDoublePage;
+    if (typeof p.isWebtoonMode === "boolean") isWebtoonMode = p.isWebtoonMode;
+  } catch (e) {}
 }
 
-function setReadingDirection(dir) {
-  readingDirection = dir;
+function saveReaderPrefs() {
+  try {
+    localStorage.setItem(READER_PREFS_KEY, JSON.stringify({ readingDirection, isDoublePage, isWebtoonMode }));
+  } catch (e) {}
+}
+
+function applySyncedReaderPrefs() {
+  const prevWebtoon = isWebtoonMode;
+  loadReaderPrefs();
+  if (typeof updateSpreadButton === "function") updateSpreadButton();
   if (typeof updateReaderSettingsUI === "function") updateReaderSettingsUI();
   if (typeof updateProgressDirection === "function") updateProgressDirection();
-  if (!isWebtoonMode) loadPagedPage(currentPageIndex);
+  if (document.getElementById("reader-modal")?.classList.contains("active")) {
+    if (prevWebtoon !== isWebtoonMode) switchReaderView();
+    else if (!isWebtoonMode) loadPagedPage(currentPageIndex, false);
+  }
+}
+loadReaderPrefs();
+
+function setReadingDirection(dir) {
+  readingDirection = dir === "LTR" ? "LTR" : "RTL";
+  saveReaderPrefs();
+  if (typeof updateReaderSettingsUI === "function") updateReaderSettingsUI();
+  if (typeof updateProgressDirection === "function") updateProgressDirection();
+  if (!isWebtoonMode) loadPagedPage(currentPageIndex, false);
 }
 
 function toggleReadingDirection() { setReadingDirection(readingDirection === "RTL" ? "LTR" : "RTL"); }
 
 function setSpreadMode(isDouble) {
   isDoublePage = Boolean(isDouble);
+  saveReaderPrefs();
   if (typeof updateSpreadButton === "function") updateSpreadButton();
   if (typeof updateReaderSettingsUI === "function") updateReaderSettingsUI();
-  loadPagedPage(currentPageIndex);
+  if (!isWebtoonMode) loadPagedPage(currentPageIndex, false);
 }
 
 function toggleSpreadMode() { setSpreadMode(!isDoublePage); }
 
 function setReaderMode(mode) {
   isWebtoonMode = (mode === "webtoon");
+  saveReaderPrefs();
   if (typeof updateReaderSettingsUI === "function") updateReaderSettingsUI();
   switchReaderView();
 }
@@ -57,20 +72,21 @@ function switchReaderView() {
   const canvas = document.getElementById("reader-canvas");
   if (canvas) canvas.classList.toggle("webtoon-mode", isWebtoonMode);
   if (readerSpreadBtn) readerSpreadBtn.style.display = isWebtoonMode ? "none" : "inline-flex";
+  if (typeof hideNextArchiveBanner === "function") hideNextArchiveBanner();
 
   if (isWebtoonMode) {
     if (pagedView) pagedView.style.display = "none";
-    if (webtoonView) { webtoonView.style.display = "flex"; renderWebtoonView(); }
+    if (webtoonView) { webtoonView.style.display = "flex"; if (typeof renderWebtoonView === "function") renderWebtoonView(); }
     document.getElementById("reader-screen-progress")?.classList.remove("rtl");
-    jumpToPage(currentPageIndex + 1);
+    if (currentPages.length) jumpToPage(currentPageIndex + 1);
   } else {
     if (webtoonView) { webtoonView.style.display = "none"; webtoonView.innerHTML = ""; }
-    if (pagedView) { pagedView.style.display = "flex"; loadPagedPage(currentPageIndex); }
+    if (pagedView) { pagedView.style.display = "flex"; if (currentPages.length) loadPagedPage(currentPageIndex, false); }
     if (typeof updateProgressDirection === "function") updateProgressDirection();
   }
 }
 
-function renderPagedSpread(idx = currentPageIndex) { loadPagedPage(idx); }
+function renderPagedSpread(idx = currentPageIndex) { loadPagedPage(idx, false); }
 
 async function fetchArchivePages(arcid, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -91,6 +107,8 @@ async function openReader(arcid, targetPage = 1, title = null, pushHistory = tru
   targetPage = parseInt(targetPage, 10) || 1;
   const activeToken = ++readerOpenToken;
   currentReaderArcId = arcid;
+  loadReaderPrefs();
+  if (typeof hideNextArchiveBanner === "function") hideNextArchiveBanner();
 
   if (!title) {
     title = (typeof currentArchive !== "undefined" && currentArchive?.arcid === arcid && currentArchive.title)
@@ -100,20 +118,20 @@ async function openReader(arcid, targetPage = 1, title = null, pushHistory = tru
 
   const readerTitle = document.getElementById("reader-title");
   if (readerTitle) readerTitle.innerText = title || "Manga Reader";
+  if (typeof syncSavedButtons === "function") syncSavedButtons(arcid);
   if (typeof closeDrawer === "function") closeDrawer(false);
 
   document.getElementById("reader-modal")?.classList.add("active");
   document.body.classList.add("modal-open");
+  currentPages = [];
   currentPageIndex = 0;
   isOverlayVisible = true;
   if (typeof setOverlayVisibility === "function") setOverlayVisibility(true);
 
-  isWebtoonMode = false;
   switchReaderView();
   if (typeof updateSpreadButton === "function") updateSpreadButton();
   if (typeof updateReaderSettingsUI === "function") updateReaderSettingsUI();
   if (typeof updateProgressDirection === "function") updateProgressDirection();
-
   document.getElementById("reader-settings-dialog")?.classList.remove("open");
   document.getElementById("reader-settings-backdrop")?.classList.remove("open");
 
@@ -132,7 +150,6 @@ async function openReader(arcid, targetPage = 1, title = null, pushHistory = tru
     closeReader();
     return;
   }
-  // LANraragi keeps the "new" flag until a client clears it.
   fetch(API.archiveIsNew(arcid), { method: "DELETE" }).catch(() => {});
 
   currentPages = pages;
@@ -141,31 +158,37 @@ async function openReader(arcid, targetPage = 1, title = null, pushHistory = tru
 
   const startIdx = (targetPage > 1 && currentPages.length > 0) ? Math.min(targetPage - 1, currentPages.length - 1) : 0;
   currentPageIndex = startIdx;
-  if (pushHistory && window.history?.pushState) {
-    const url = new URL(window.location);
-    url.searchParams.set("id", arcid);
-    url.searchParams.set("page", startIdx + 1);
-    window.history.pushState({ type: "reader", id: arcid, page: startIdx + 1 }, "", url.pathname + url.search);
+  if (pushHistory && typeof pushAppUrl === "function") {
+    pushAppUrl({ id: arcid, rp: startIdx + 1 }, { type: "reader", id: arcid, rp: startIdx + 1 });
+  } else if (typeof syncDocumentTitle === "function") {
+    syncDocumentTitle(title);
   }
-  loadPagedPage(currentPageIndex);
+  if (isWebtoonMode) {
+    if (typeof renderWebtoonView === "function") renderWebtoonView();
+    jumpToPage(startIdx + 1);
+    updateProgressBar(startIdx, currentPages.length);
+    if (typeof ReadingHistory !== "undefined") ReadingHistory.saveProgress(arcid, startIdx + 1, currentPages.length);
+  } else {
+    loadPagedPage(currentPageIndex, false);
+  }
 }
 
 function closeReader(pushHistory = true) {
   readerOpenToken++;
   clearTimeout(webtoonSaveTimer);
-  const spb = document.getElementById("reader-screen-progress-bar");
-  if (spb) spb.style.width = "0%";
+  if (typeof hideNextArchiveBanner === "function") hideNextArchiveBanner();
+  document.getElementById("reader-screen-progress-bar")?.style.setProperty("width", "0%");
 
   const readerModal = document.getElementById("reader-modal");
   const wasActive = readerModal?.classList.contains("active");
   if (readerModal) readerModal.classList.remove("active", "sidebar-hidden", "settings-open");
 
-  if (wasActive && pushHistory && window.history?.pushState) {
-    const url = new URL(window.location);
-    url.searchParams.delete("id");
-    if (typeof currentPageNum !== "undefined" && currentPageNum > 1) url.searchParams.set("page", currentPageNum);
-    else url.searchParams.delete("page");
-    window.history.pushState({ type: "library", page: currentPageNum || 1 }, "", url.pathname + (url.search || ""));
+  if (wasActive && pushHistory) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("id") || params.has("rp")) {
+      if (!params.has("page") && typeof closeDeepLinkedOverlay === "function") closeDeepLinkedOverlay();
+      else if (typeof pushAppUrl === "function") pushAppUrl({ id: null, rp: null }, { type: "library", page: currentPageNum || 1 });
+    }
   }
   if (typeof closeReaderGrid === "function") closeReaderGrid(true);
   document.getElementById("reader-settings-dialog")?.classList.remove("open");
@@ -176,29 +199,22 @@ function closeReader(pushHistory = true) {
     const el = document.getElementById(id);
     if (el) { el.src = ""; el.classList.remove("skeleton-loading"); }
   });
-
   const readerSkeleton = document.getElementById("reader-skeleton");
   if (readerSkeleton) readerSkeleton.style.display = "none";
   const webtoonView = document.getElementById("webtoon-view");
   if (webtoonView) webtoonView.innerHTML = "";
 
   const activePane = document.querySelector(".view-pane.active");
-  if (activePane?.id === "view-history") {
-    if (typeof renderHistoryView === "function") renderHistoryView();
-  } else if (currentReaderArcId && typeof updateCardProgressUI === "function") {
-    updateCardProgressUI(currentReaderArcId);
-  }
+  if (activePane?.id === "view-history" && typeof renderHistoryView === "function") renderHistoryView();
+  else if (currentReaderArcId && typeof updateCardProgressUI === "function") updateCardProgressUI(currentReaderArcId);
+  if (typeof syncDocumentTitle === "function") syncDocumentTitle();
 }
 
 function setupImgLoad(img, src) {
   if (!img || !src) return;
   img.style.display = "block";
   if (img.src === src || img.getAttribute("src") === src) return;
-  if (!img.src || img.src === window.location.href || !img.complete) {
-    img.src = src;
-    img.style.opacity = "1";
-    return;
-  }
+  if (!img.src || img.src === window.location.href || !img.complete) { img.src = src; img.style.opacity = "1"; return; }
   const pre = new Image();
   pre.src = src;
   if (img.src === pre.src) return;
@@ -207,19 +223,16 @@ function setupImgLoad(img, src) {
   else pre.onload = pre.onerror = swap;
 }
 
-function loadPagedPage(idx) {
+function loadPagedPage(idx, updateUrl = true) {
   if (!currentPages.length) return;
   idx = Math.max(0, Math.min(idx, currentPages.length - 1));
   currentPageIndex = idx;
   updateProgressBar(idx, currentPages.length);
+  if (idx < currentPages.length - 1 && typeof hideNextArchiveBanner === "function") hideNextArchiveBanner();
 
-  if (window.history?.replaceState && currentReaderArcId) {
-    const url = new URL(window.location);
-    url.searchParams.set("id", currentReaderArcId);
-    url.searchParams.set("page", idx + 1);
-    window.history.replaceState({ type: "reader", id: currentReaderArcId, page: idx + 1 }, "", url.pathname + url.search);
+  if (updateUrl && currentReaderArcId && typeof replaceAppUrl === "function") {
+    replaceAppUrl({ id: currentReaderArcId, rp: idx + 1 }, { type: "reader", id: currentReaderArcId, rp: idx + 1 });
   }
-
   if (currentReaderArcId && currentPages.length > 0 && typeof ReadingHistory !== "undefined") {
     ReadingHistory.saveProgress(currentReaderArcId, idx + 1, currentPages.length);
   }
@@ -230,16 +243,15 @@ function loadPagedPage(idx) {
   const scrubberCounter = document.getElementById("scrubber-counter");
 
   if (!isDoublePage) {
-    if (pagedSpreadWrap) pagedSpreadWrap.classList.remove("double-mode");
+    pagedSpreadWrap?.classList.remove("double-mode");
     if (pagedImgLeft) { pagedImgLeft.style.display = "none"; pagedImgLeft.src = ""; pagedImgLeft.classList.remove("skeleton-loading"); }
     setupImgLoad(pagedImgRight, currentPages[idx]);
     if (scrubberCounter) scrubberCounter.innerText = `${idx + 1} / ${currentPages.length}`;
     if (idx + 1 < currentPages.length) new Image().src = currentPages[idx + 1];
     if (idx - 1 >= 0) new Image().src = currentPages[idx - 1];
   } else {
-    if (pagedSpreadWrap) pagedSpreadWrap.classList.add("double-mode");
-    const hasSecondPage = (idx + 1 < currentPages.length);
-    if (hasSecondPage) {
+    pagedSpreadWrap?.classList.add("double-mode");
+    if (idx + 1 < currentPages.length) {
       const isRtl = (readingDirection === "RTL");
       setupImgLoad(isRtl ? pagedImgRight : pagedImgLeft, currentPages[idx]);
       setupImgLoad(isRtl ? pagedImgLeft : pagedImgRight, currentPages[idx + 1]);
@@ -265,6 +277,7 @@ function nextPage() {
   const step = isDoublePage ? 2 : 1;
   if (currentPageIndex + step < currentPages.length) loadPagedPage(currentPageIndex + step);
   else if (isDoublePage && currentPageIndex + 1 < currentPages.length) loadPagedPage(currentPageIndex + 1);
+  else if (typeof showNextArchiveBanner === "function") showNextArchiveBanner();
 }
 
 function updateProgressBar(pageIndex, totalPages) {

@@ -1,6 +1,14 @@
 // =========================================================================
 // Archive Detail Sheet (Drawer) & Swipe-to-Dismiss Gestures
 // =========================================================================
+function buildReaderLinkHtml(arcid, pageNum, cls, innerHtml) {
+  const safeIdJs = escapeJs(arcid);
+  const href = escapeHtml(typeof buildAppUrl === "function"
+    ? buildAppUrl({ id: arcid, rp: pageNum })
+    : `?id=${encodeURIComponent(arcid)}&rp=${pageNum}`);
+  return `<a class="${cls}" style="width: 100%;" href="${href}" onclick="return handleSpaLinkClick(event, () => openReader('${safeIdJs}', ${pageNum}))">${innerHtml}</a>`;
+}
+
 function openDrawer(item, pushHistory = true) {
   if (!item) return;
   currentArchive = item;
@@ -27,10 +35,12 @@ function openDrawer(item, pushHistory = true) {
         <div>
           <div class="tag-category-title">${escapeHtml(category)}</div>
           <div class="tag-chips-wrap">
-            ${tagList.map(t => `<a class="badge" href="?q=${encodeURIComponent(t)}" onclick="handleTagClick(event, '${escapeJs(t)}')">${escapeHtml(t)}</a>`).join("")}
+            ${tagList.map(t => {
+              const tagHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ view: "library", page: 1, q: t }) : `?q=${encodeURIComponent(t)}`);
+              return `<a class="badge" href="${tagHref}" onclick="handleTagClick(event, '${escapeJs(t)}')">${escapeHtml(t)}</a>`;
+            }).join("")}
           </div>
-        </div>
-      `;
+        </div>`;
     }
   }
 
@@ -38,6 +48,8 @@ function openDrawer(item, pushHistory = true) {
   const totalPagesCount = Number(item.pagecount) || (progress ? Number(progress.pagecount) : 0) || 0;
   const lastPageNum = progress ? (Number(progress.lastPage) || 1) : 1;
   const hasProgress = Boolean(progress && lastPageNum > 1);
+  const isSaved = typeof SavedArchives !== "undefined" ? SavedArchives.has(item.arcid) : false;
+  const bookmarkIcon = typeof getBookmarkSvg === "function" ? getBookmarkSvg(isSaved) : "";
 
   let actionButtonsHtml = "";
   let progressSummaryHtml = "";
@@ -53,29 +65,17 @@ function openDrawer(item, pushHistory = true) {
         <div class="drawer-progress-bar">
           <div class="drawer-progress-fill" style="width: ${percent}%;"></div>
         </div>
-      </div>
-    `;
+      </div>`;
     actionButtonsHtml = `
       <div style="display: flex; flex-direction: column; gap: 8px;">
-        <button class="btn btn-default" style="width: 100%;" onclick="openReader('${safeArcIdJs}', ${lastPageNum})">
-          <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          Resume (Page ${lastPageNum})
-        </button>
-        <button class="btn btn-outline" style="width: 100%;" onclick="openReader('${safeArcIdJs}', 1)">
-          <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
-          Read from Beginning
-        </button>
-      </div>
-    `;
+        ${buildReaderLinkHtml(item.arcid, lastPageNum, "btn btn-default", `<svg aria-hidden="true" style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Resume (Page ${lastPageNum})`)}
+        ${buildReaderLinkHtml(item.arcid, 1, "btn btn-outline", `<svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg> Read from Beginning`)}
+      </div>`;
   } else {
-    actionButtonsHtml = `
-      <button class="btn btn-default" style="width: 100%;" onclick="openReader('${safeArcIdJs}', 1)">
-        <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Start Reading
-      </button>
-    `;
+    actionButtonsHtml = buildReaderLinkHtml(item.arcid, 1, "btn btn-default", `<svg aria-hidden="true" style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Reading`);
   }
 
+  const newTabHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: null }) : `?id=${encodeURIComponent(item.arcid)}`);
   const sheetContentEl = document.getElementById("sheet-content");
   const sheetEl = document.getElementById("sheet");
   const sheetBackdropEl = document.getElementById("sheet-backdrop");
@@ -92,9 +92,16 @@ function openDrawer(item, pushHistory = true) {
           </div>
           ${progressSummaryHtml}
           ${actionButtonsHtml}
-          <div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <button type="button" id="drawer-save-btn" class="btn btn-outline btn-save-toggle${isSaved ? " active" : ""}" style="width: 100%;" aria-pressed="${isSaved}" onclick="toggleDrawerSave()">
+              ${bookmarkIcon} ${isSaved ? "Saved" : "Save for Later"}
+            </button>
+            <a href="${newTabHref}" target="_blank" rel="noopener" class="btn btn-outline" style="width: 100%;">
+              <svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Open in New Tab
+            </a>
             <a href="${downloadUrl}" download class="btn btn-secondary" style="width: 100%;">
-              <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Download CBZ
             </a>
           </div>
@@ -102,19 +109,18 @@ function openDrawer(item, pushHistory = true) {
       </div>
       <div style="border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 12px;">
         ${tagsHtml}
-      </div>
-    `;
+      </div>`;
   }
 
   if (sheetEl) sheetEl.classList.add("open");
   if (sheetBackdropEl) sheetBackdropEl.classList.add("open");
-  if (pushHistory && window.history && window.history.pushState && item.arcid) {
-    const url = new URL(window.location);
-    if (url.searchParams.get("id") !== item.arcid || url.searchParams.has("page")) {
-      url.searchParams.set("id", item.arcid);
-      url.searchParams.delete("page");
-      window.history.pushState({ type: "drawer", id: item.arcid }, "", url.pathname + url.search);
+  if (pushHistory && item.arcid && typeof pushAppUrl === "function") {
+    const curParams = new URLSearchParams(window.location.search);
+    if (curParams.get("id") !== item.arcid || curParams.has("rp")) {
+      pushAppUrl({ id: item.arcid, rp: null }, { type: "drawer", id: item.arcid, page: currentPageNum || 1 });
     }
+  } else if (typeof syncDocumentTitle === "function") {
+    syncDocumentTitle(item.title);
   }
 }
 
@@ -134,20 +140,20 @@ function closeDrawer(updateHistory = true) {
   }
   const readerModal = document.getElementById("reader-modal");
   const isReaderActive = readerModal && readerModal.classList.contains("active");
-  if (!isReaderActive) {
-    document.body.classList.remove("modal-open");
-  }
-  if (updateHistory && !isReaderActive && window.history && window.history.replaceState) {
-    const url = new URL(window.location);
-    if (url.searchParams.has("id")) {
-      url.searchParams.delete("id");
-      if (typeof currentPageNum !== "undefined" && currentPageNum > 1) {
-        url.searchParams.set("page", currentPageNum);
+  if (!isReaderActive) document.body.classList.remove("modal-open");
+
+  if (updateHistory && !isReaderActive) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("id")) {
+      if (window.history?.state?.type === "drawer" && typeof window.history.back === "function") {
+        window.history.back();
+        return;
       }
-      const cleanUrl = url.pathname + (url.search ? url.search : "") + url.hash;
-      window.history.replaceState({ type: "library", page: typeof currentPageNum !== "undefined" ? currentPageNum : 1 }, "", cleanUrl);
+      if (typeof closeDeepLinkedOverlay === "function") closeDeepLinkedOverlay();
+      else if (typeof replaceAppUrl === "function") replaceAppUrl({ id: null, rp: null }, { type: "library", page: currentPageNum || 1 });
     }
   }
+  if (typeof syncDocumentTitle === "function") syncDocumentTitle();
 }
 
 function setupSheetGestures() {
@@ -218,28 +224,16 @@ function setupSheetGestures() {
 }
 
 function handleTagClick(e, tag) {
-  if (e.ctrlKey || e.metaKey || e.button === 1) return;
-  e.preventDefault();
+  if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+  if (e) e.preventDefault();
   searchByTag(tag);
 }
 
 function searchByTag(tag) {
-  closeDrawer();
+  closeDrawer(false);
   const readerModal = document.getElementById("reader-modal");
   if (readerModal && readerModal.classList.contains("active") && typeof closeReader === "function") {
     closeReader(false);
   }
   if (typeof selectTaxonomyTag === "function") selectTaxonomyTag(tag);
-}
-
-async function triggerRandom() {
-  try {
-    const randomStart = (typeof totalRecords !== "undefined" && totalRecords > 0) ? Math.floor(Math.random() * totalRecords) : 0;
-    let data = await (await fetch(buildSearchUrl(randomStart))).json();
-    // LANraragi can report more records than it pages through.
-    if (!data.data?.length && randomStart > 0) data = await (await fetch(buildSearchUrl(0))).json();
-    if (data.data && data.data.length > 0) openDrawer(data.data[0]);
-  } catch (e) {
-    console.error("Random archive error:", e);
-  }
 }
