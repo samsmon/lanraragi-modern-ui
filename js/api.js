@@ -7,6 +7,8 @@ const API = {
   ARCHIVES: "/api/archives",
   STATS: "/api/database/stats",
   CATEGORIES: "/api/categories",
+  categoryCreate: (name) => `/api/categories?name=${encodeURIComponent(name)}`,
+  categoryArchive: (catId, arcid) => `/api/categories/${encodeURIComponent(catId)}/${encodeURIComponent(arcid)}`,
   archiveMetadata: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/metadata`,
   archiveThumbnail: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/thumbnail`,
   archiveFiles: (arcid) => `/api/archives/${encodeURIComponent(arcid)}/files`,

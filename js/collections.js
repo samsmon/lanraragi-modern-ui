@@ -3,6 +3,9 @@
 // =========================================================================
 var SavedArchives = {
   STORAGE_KEY: "lrr_saved_archives",
+  CATEGORY_NAME: "Saved",
+  _catId: null,
+  _catPromise: null,
 
   getAll() {
     try {
@@ -43,6 +46,7 @@ var SavedArchives = {
       console.warn("Failed to persist saved archives:", e);
     }
     syncSavedUI(item.arcid);
+    this._syncItem(item.arcid, isSaved);
     return isSaved;
   },
 
@@ -57,6 +61,90 @@ var SavedArchives = {
       console.warn("Failed to remove saved archive:", e);
     }
     syncSavedUI(arcid);
+    this._syncItem(arcid, false);
+  },
+
+  async _fetchOrCreateCategory() {
+    if (this._catPromise) return this._catPromise;
+    this._catPromise = (async () => {
+      const res = await fetch(API.CATEGORIES);
+      if (!res.ok) return null;
+      const categories = await res.json();
+      let cat = Array.isArray(categories) ? categories.find((c) => c.name === this.CATEGORY_NAME) : null;
+      if (!cat) {
+        const createRes = await fetch(API.categoryCreate(this.CATEGORY_NAME), { method: "PUT" });
+        if (!createRes.ok) return null;
+        const created = await createRes.json();
+        const catId = created?.category_id || created?.id;
+        cat = catId ? { id: catId, name: this.CATEGORY_NAME, archives: [] } : null;
+      }
+      if (cat?.id) this._catId = cat.id;
+      return cat;
+    })();
+    try {
+      return await this._catPromise;
+    } finally {
+      this._catPromise = null;
+    }
+  },
+
+  async _syncItem(arcid, isSaved) {
+    if (!arcid || typeof fetch !== "function" || typeof API === "undefined") return;
+    try {
+      const catId = this._catId || (await this._fetchOrCreateCategory())?.id;
+      if (!catId) return;
+      await fetch(API.categoryArchive(catId, arcid), { method: isSaved ? "PUT" : "DELETE" });
+    } catch (err) {
+      console.debug("Saved archive sync failed:", err);
+    }
+  },
+
+  async syncFromServer() {
+    if (typeof fetch !== "function" || typeof API === "undefined") return;
+    try {
+      const cat = await this._fetchOrCreateCategory();
+      if (!cat?.id) return;
+      const localMap = this.getAll();
+      const { toFetchFromServer, toPushToServer } = diffSavedSync(localMap, cat.archives || []);
+
+      if (toPushToServer.length) {
+        Promise.all(
+          toPushToServer.map((id) => fetch(API.categoryArchive(cat.id, id), { method: "PUT" }).catch(() => {}))
+        );
+      }
+
+      if (toFetchFromServer.length) {
+        const fetched = await Promise.all(
+          toFetchFromServer.map(async (id) => {
+            try {
+              const res = await fetch(API.archiveMetadata(id));
+              return res.ok ? await res.json() : null;
+            } catch {
+              return null;
+            }
+          })
+        );
+        let added = false;
+        fetched.forEach((m) => {
+          if (!m?.arcid) return;
+          localMap[m.arcid] = {
+            arcid: m.arcid,
+            title: m.title || "Untitled Manga",
+            tags: m.tags || "",
+            pagecount: Number(m.pagecount) || 0,
+            arcsize: Number(m.arcsize || m.size) || 0,
+            addedAt: Date.now()
+          };
+          added = true;
+        });
+        if (added) {
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(localMap));
+          syncSavedUI();
+        }
+      }
+    } catch (err) {
+      console.debug("Saved archives server sync unavailable:", err);
+    }
   },
 
   clearAll() {
@@ -103,6 +191,16 @@ var SavedArchives = {
     }
   }
 };
+
+function diffSavedSync(localMap, serverArchiveIds) {
+  const localIds = Object.keys(localMap || {});
+  const localSet = new Set(localIds);
+  const serverSet = new Set((serverArchiveIds || []).map(String));
+  return {
+    toFetchFromServer: [...serverSet].filter((id) => id && !localSet.has(id)),
+    toPushToServer: localIds.filter((id) => id && !serverSet.has(id))
+  };
+}
 
 function getBookmarkSvg(filled) {
   return `<svg aria-hidden="true" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;

@@ -75,8 +75,34 @@ var ReadingHistory = {
         delete all[arcid];
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(all));
       }
+      if (typeof fetch === "function" && typeof API !== "undefined") {
+        fetch(API.archiveProgress(arcid, 0), { method: "PUT" }).catch((err) => {
+          console.debug("Backend progress clear failed:", err);
+        });
+      }
     } catch (e) {
       console.warn("Failed to remove progress:", e);
+    }
+  },
+
+  async syncFromServer() {
+    try {
+      const res = await fetch(`${API.SEARCH}?sortby=lastread&order=desc&length=200&start=0`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data?.data)) return;
+      const serverItems = data.data.filter((d) => (Number(d.lastreadtime) || 0) > 0 || (Number(d.progress) || 0) > 0);
+      serverContinueCache = serverItems.filter((d) => (Number(d.progress) || 0) > 0);
+      const { merged, changed, updatedIds } = mergeServerHistoryIntoLocal(this.getAll(), serverItems);
+      if (changed) {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(merged));
+        if (typeof drawHistoryList === "function") drawHistoryList();
+        if (typeof updateCardProgressUI === "function") {
+          updatedIds.forEach((id) => updateCardProgressUI(id));
+        }
+      }
+    } catch (err) {
+      console.debug("Server history sync unavailable:", err);
     }
   },
 
@@ -88,6 +114,35 @@ var ReadingHistory = {
     return Object.values(this.getAll()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }
 };
+
+function mergeServerHistoryIntoLocal(localMap, serverItems) {
+  const merged = { ...(localMap || {}) };
+  const updatedIds = [];
+  let changed = false;
+  (serverItems || []).forEach((srv) => {
+    if (!srv?.arcid) return;
+    const srvTs = srv.lastreadtime ? Number(srv.lastreadtime) * 1000 : 0;
+    const srvPage = Number(srv.progress) || 0;
+    if (srvTs <= 0 && srvPage <= 0) return;
+    const existing = merged[srv.arcid];
+    if (!existing || srvTs > (existing.updatedAt || 0)) {
+      merged[srv.arcid] = {
+        arcid: srv.arcid,
+        lastPage: srvPage || 1,
+        pagecount: Number(srv.pagecount) || existing?.pagecount || 0,
+        title: srv.title || existing?.title || "Untitled Manga",
+        tags: srv.tags !== undefined ? srv.tags : (existing?.tags || ""),
+        updatedAt: srvTs || Date.now()
+      };
+      updatedIds.push(srv.arcid);
+      changed = true;
+    } else if (!existing.pagecount && srv.pagecount) {
+      merged[srv.arcid] = { ...existing, pagecount: Number(srv.pagecount) };
+      changed = true;
+    }
+  });
+  return { merged, changed, updatedIds };
+}
 
 function mergeHistoryItems(localItems, serverItems) {
   const byId = new Map();

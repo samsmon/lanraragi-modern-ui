@@ -82,6 +82,12 @@ function initApp() {
   setupKeyboardControls();
   if (typeof setupSwipeGestures === "function") setupSwipeGestures();
   if (typeof setupSheetGestures === "function") setupSheetGestures();
+  if (typeof ReadingHistory !== "undefined" && typeof ReadingHistory.syncFromServer === "function") {
+    ReadingHistory.syncFromServer();
+  }
+  if (typeof SavedArchives !== "undefined" && typeof SavedArchives.syncFromServer === "function") {
+    SavedArchives.syncFromServer();
+  }
 }
 
 window.addEventListener("DOMContentLoaded", initApp);
