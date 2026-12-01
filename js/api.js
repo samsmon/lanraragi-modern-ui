@@ -25,6 +25,8 @@ function normalizeQuery(q) {
   s = s.replace(/\blanguage:english\b/gi, "language:en");
   s = s.replace(/\blanguage:japanese\b/gi, "language:ja");
   s = s.replace(/\blanguage:chinese\b/gi, "language:zh");
+  // Strip parenthetical aliases on namespaced tags (e.g. artist:inu (犬) -> artist:inu)
+  s = s.replace(/((?:language|artist|group|character|parody|series|publisher|source):[^,]+?)\s*\([^)]*\)/gi, "$1");
   // Auto-insert comma between namespace tokens if separated only by space (e.g. artist:alp language:en)
   s = s.replace(/([^\s,])\s+((?:language|artist|group|character|parody|series|publisher|source):)/gi, "$1, $2");
   return s;

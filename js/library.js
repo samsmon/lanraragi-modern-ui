@@ -138,17 +138,28 @@ async function fetchArchives(pageNum = 1) {
   }
 
   try {
-    const url = buildSearchUrl(startRecord);
+    const isClientPageSort = currentSortBy === "pagecount" && currentReadFilter !== "continue";
+    const url = isClientPageSort ? buildSearchUrl(0, -1) : buildSearchUrl(startRecord);
     const res = await fetch(url, libraryAbortController ? { signal: libraryAbortController.signal } : undefined);
     const data = await res.json();
     if (reqToken !== libraryRequestToken) return;
 
-    totalRecords = data.recordsFiltered ?? data.recordsTotal ?? 0;
-    totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
+    let allItems = data.data ?? [];
+    let items;
+    if (isClientPageSort) {
+      const dir = currentSortOrder === "asc" ? 1 : -1;
+      allItems = [...allItems].sort((a, b) => dir * ((Number(a.pagecount) || 0) - (Number(b.pagecount) || 0)));
+      totalRecords = allItems.length;
+      totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
+      items = allItems.slice(startRecord, startRecord + PAGE_SIZE);
+    } else {
+      totalRecords = data.recordsFiltered ?? data.recordsTotal ?? 0;
+      totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
+      items = allItems.slice(0, PAGE_SIZE);
+    }
     if (libraryCountText) libraryCountText.innerText = `${totalRecords.toLocaleString()} Archives`;
     updatePaginationUI();
 
-    const items = (data.data ?? []).slice(0, PAGE_SIZE);
     if (typeof currentArchiveList !== "undefined") currentArchiveList = items;
     if (items.length === 0) {
       if (mangaGrid) mangaGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--muted);">No manga found matching your query.</div>`;
