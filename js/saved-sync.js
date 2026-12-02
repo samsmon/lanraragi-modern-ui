@@ -90,7 +90,15 @@ var SavedArchives = {
       const res = await fetch(API.CATEGORIES);
       if (!res.ok) return null;
       const categories = await res.json();
-      let cat = Array.isArray(categories) ? categories.find((c) => c.name === this.CATEGORY_NAME) : null;
+      const matching = Array.isArray(categories)
+        ? categories.filter((c) => c.name === this.CATEGORY_NAME).sort((a, b) => String(a.id).localeCompare(String(b.id)))
+        : [];
+      let cat = matching[0] || null;
+      if (matching.length > 1) {
+        const union = new Set();
+        matching.forEach((c) => (c.archives || []).forEach((id) => union.add(String(id))));
+        cat = { ...cat, archives: [...union] };
+      }
       if (!cat) {
         const createRes = await fetch(API.categoryCreate(this.CATEGORY_NAME), { method: "PUT" });
         if (!createRes.ok) return null;
