@@ -27,6 +27,37 @@
   gap: 5px;
 }
 
+.sync-status-badge {
+  font-size: 11px;
+  border-color: var(--border);
+}
+.sync-status-badge.synced {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+.sync-status-badge.auth-required {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+.sync-status-badge.error {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+.saved-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+  font-size: 12.5px;
+  flex-wrap: wrap;
+}
+
 /* Card Corner Save Button & Cover Link */
 .card-cover-link {
   display: block;

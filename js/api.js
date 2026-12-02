@@ -19,6 +19,51 @@ const API = {
   archiveDelete: (arcid) => `/api/archives/${encodeURIComponent(arcid)}`
 };
 
+const API_KEY_STORAGE_KEY = "lrr_api_key";
+
+function getApiKey() {
+  try {
+    return (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function setApiKey(key) {
+  const cleaned = typeof key === "string" ? key.trim() : "";
+  try {
+    if (cleaned) localStorage.setItem(API_KEY_STORAGE_KEY, cleaned);
+    else localStorage.removeItem(API_KEY_STORAGE_KEY);
+  } catch (e) {
+    console.warn("Failed to persist API key:", e);
+  }
+  return cleaned;
+}
+
+function encodeBase64Utf8(str) {
+  if (typeof TextEncoder !== "undefined" && typeof btoa === "function") {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(str, "utf8").toString("base64");
+  }
+  return btoa(str);
+}
+
+function getAuthHeaders() {
+  const key = getApiKey();
+  if (!key) return {};
+  return { Authorization: `Bearer ${encodeBase64Utf8(key)}` };
+}
+
+function authFetch(url, options = {}) {
+  const headers = { ...getAuthHeaders(), ...(options.headers || {}) };
+  return fetch(url, { ...options, headers });
+}
+
 // Normalize search query for LANraragi
 function normalizeQuery(q) {
   if (!q) return "";

@@ -86,13 +86,19 @@
         <div class="view-header-title">
           <h2 style="font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px;"><svg aria-hidden="true" style="width: 17px; height: 17px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Saved</h2>
           <span class="badge" id="saved-count-badge">0 items</span>
+          <span class="badge sync-status-badge" id="saved-sync-status" hidden></span>
         </div>
         <div class="view-header-actions">
+          <button type="button" class="btn btn-outline btn-compact" id="btn-saved-sync-key" onclick="promptSavedSyncKey()">Sync Key</button>
           <button type="button" class="btn btn-outline btn-compact" onclick="exportSavedArchives()">Export JSON</button>
           <button type="button" class="btn btn-outline btn-compact" onclick="triggerImportSaved()">Import JSON</button>
           <input type="file" id="saved-import-input" accept="application/json,.json" hidden onchange="handleImportSavedFile(this)">
           <button type="button" class="btn btn-outline btn-compact" onclick="clearSavedPrompt()">Clear All</button>
         </div>
+      </div>
+      <div class="saved-sync-banner" id="saved-sync-banner" hidden>
+        <span id="saved-sync-banner-text">LANraragi API Key required for cross-device Saved sync.</span>
+        <button type="button" class="btn btn-secondary btn-compact" onclick="promptSavedSyncKey()">Set Sync Key</button>
       </div>
       <div class="grid-container grid-comfortable" id="saved-grid"></div>
     </div>
@@ -221,6 +227,7 @@
   <!-- Core Modular Scripts -->
   <script src="js/api.js"></script>
   <script src="js/router.js"></script>
+  <script src="js/saved-sync.js"></script>
   <script src="js/collections.js"></script>
   <script src="js/history.js"></script>
   <script src="js/random.js"></script>
