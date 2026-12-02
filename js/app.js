@@ -80,6 +80,7 @@ function initApp() {
   if (typeof syncDocumentTitle === "function") syncDocumentTitle();
 
   setupKeyboardControls();
+  setupMobileKeyboardHandler();
   if (typeof setupSwipeGestures === "function") setupSwipeGestures();
   if (typeof setupSheetGestures === "function") setupSheetGestures();
   if (typeof ReadingHistory !== "undefined" && typeof ReadingHistory.syncFromServer === "function") {
@@ -99,6 +100,7 @@ function syncNavActiveState(viewName) {
   const map = {
     library: ["nav-tab-library", "sidebar-nav-library"],
     explore: ["nav-tab-explore", "sidebar-nav-explore"],
+    artists: ["nav-tab-artists", "sidebar-nav-artists"],
     saved: ["nav-tab-saved", "sidebar-nav-saved"],
     history: ["nav-tab-history", "sidebar-nav-history"],
     random: ["nav-tab-random", "sidebar-nav-random"]
@@ -127,7 +129,7 @@ function switchMainView(viewName, options = {}) {
   const footPagination = document.getElementById("footer-pagination-wrap");
   const footSearchWrap = document.querySelector(".footer-search-wrap");
   if (footPagination) footPagination.style.display = targetView === "library" ? "flex" : "none";
-  if (footSearchWrap) footSearchWrap.style.display = (targetView === "history" || targetView === "saved") ? "none" : "flex";
+  if (footSearchWrap) footSearchWrap.style.display = (targetView === "history" || targetView === "saved" || targetView === "artists") ? "none" : "flex";
 
   if (targetView === "library") {
     if (mangaGrid && mangaGrid.children.length === 0 && typeof fetchArchives === "function") {
@@ -135,6 +137,8 @@ function switchMainView(viewName, options = {}) {
     }
   } else if (targetView === "explore") {
     if (typeof loadTaxonomyStats === "function") loadTaxonomyStats();
+  } else if (targetView === "artists") {
+    if (typeof loadArtistsView === "function") loadArtistsView();
   } else if (targetView === "saved") {
     if (typeof renderSavedView === "function") renderSavedView();
   } else if (targetView === "history") {
@@ -192,13 +196,44 @@ function setupKeyboardControls() {
   });
 }
 
+function setupMobileKeyboardHandler() {
+  const update = () => {
+    const isMobile = window.innerWidth < 1024;
+    const vv = window.visualViewport;
+    let kbOffset = 0;
+    let vvHeight = window.innerHeight;
+    if (isMobile && vv) {
+      kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      vvHeight = Math.round(vv.height);
+    }
+    document.documentElement.style.setProperty("--kb-offset", `${kbOffset}px`);
+    document.documentElement.style.setProperty("--vv-height", `${vvHeight}px`);
+    const footerFocused = Boolean(document.activeElement?.closest?.("footer.app-footer") &&
+      (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA"));
+    const isOpen = isMobile && (kbOffset > 80 || footerFocused);
+    document.body.classList.toggle("keyboard-open", isOpen);
+    if (isOpen) {
+      if (!appFooter) appFooter = document.getElementById("app-footer");
+      if (appFooter) appFooter.classList.remove("footer-hidden");
+    }
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", update);
+    window.visualViewport.addEventListener("scroll", update);
+  }
+  window.addEventListener("focusin", update);
+  window.addEventListener("focusout", () => setTimeout(update, 60));
+  window.addEventListener("resize", update);
+  update();
+}
+
 function handleWindowScroll() {
   const currentScrollY = window.scrollY;
   const isAtBottom = (currentScrollY + window.innerHeight >= document.documentElement.scrollHeight - 40);
   const isAtTop = (currentScrollY <= 20);
   if (!appFooter) appFooter = document.getElementById("app-footer");
   if (!appFooter) return;
-  if (window.innerWidth >= 1024) {
+  if (window.innerWidth >= 1024 || document.body.classList.contains("keyboard-open")) {
     appFooter.classList.remove("footer-hidden");
     lastScrollY = currentScrollY;
     scrollTicking = false;

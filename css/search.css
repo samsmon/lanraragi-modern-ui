@@ -8,7 +8,7 @@
   background: #09090c;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  max-height: 260px;
+  max-height: min(240px, calc(var(--vv-height, 100vh) - 88px));
   overflow-y: auto;
   z-index: 120;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.85);

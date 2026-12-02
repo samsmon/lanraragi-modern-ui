@@ -1,7 +1,7 @@
 // =========================================================================
 // Centralized URL Router, History Synchronization & SPA Link Handling
 // =========================================================================
-const VALID_VIEWS = new Set(["library", "explore", "saved", "history", "random"]);
+const VALID_VIEWS = new Set(["library", "explore", "artists", "saved", "history", "random"]);
 let currentView = "library";
 
 function getActiveSortParam() {
@@ -83,6 +83,7 @@ function syncDocumentTitle(archiveTitle = null) {
   }
   const viewNames = {
     explore: "Browse Tags",
+    artists: "Artists",
     saved: "Saved",
     history: "History",
     random: "Random"

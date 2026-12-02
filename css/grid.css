@@ -223,7 +223,7 @@ main.main-content {
 /* App Footer (Search + Language Filter + Navigation at Bottom) */
 footer.app-footer {
   position: fixed;
-  bottom: 0;
+  bottom: var(--kb-offset, 0px);
   left: 0;
   right: 0;
   background: rgba(0, 0, 0, 0.96);
@@ -293,3 +293,14 @@ footer.app-footer.footer-hidden { transform: translateY(115%); }
 }
 .nav-tab:hover, .nav-tab.active { color: var(--foreground); }
 .nav-tab svg { width: 17px; height: 17px; }
+
+@media (max-width: 1023px) {
+  body.keyboard-open footer.app-footer.footer-hidden {
+    transform: translateY(0);
+  }
+  body.keyboard-open footer.app-footer .footer-pagination-wrap,
+  body.keyboard-open footer.app-footer .filter-row,
+  body.keyboard-open footer.app-footer .bottom-nav-inner {
+    display: none;
+  }
+}
