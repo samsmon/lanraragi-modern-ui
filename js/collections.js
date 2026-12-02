@@ -169,7 +169,4 @@ function toggleDrawerSave() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  syncSavedCounts();
-  if (typeof syncSavedSyncStatus === "function") syncSavedSyncStatus();
-});
+document.addEventListener("DOMContentLoaded", syncSavedCounts);

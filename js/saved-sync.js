@@ -7,12 +7,6 @@ var SavedArchives = {
   CATEGORY_NAME: "Saved",
   _catId: null,
   _catPromise: null,
-  _syncStatus: "idle",
-
-  _request(url, options) {
-    if (typeof authFetch === "function") return authFetch(url, options);
-    return fetch(url, options);
-  },
 
   _getSyncedIds() {
     try {
@@ -31,11 +25,6 @@ var SavedArchives = {
     } catch (e) {
       console.warn("Failed to persist synced IDs:", e);
     }
-  },
-
-  _setSyncStatus(status) {
-    this._syncStatus = status;
-    if (typeof syncSavedSyncStatus === "function") syncSavedSyncStatus();
   },
 
   getAll() {
@@ -98,27 +87,13 @@ var SavedArchives = {
   async _fetchOrCreateCategory() {
     if (this._catPromise) return this._catPromise;
     this._catPromise = (async () => {
-      const res = await this._request(API.CATEGORIES);
-      if (res.status === 401 || res.status === 403) {
-        this._setSyncStatus("auth-required");
-        return null;
-      }
-      if (!res.ok) {
-        this._setSyncStatus("error");
-        return null;
-      }
+      const res = await fetch(API.CATEGORIES);
+      if (!res.ok) return null;
       const categories = await res.json();
       let cat = Array.isArray(categories) ? categories.find((c) => c.name === this.CATEGORY_NAME) : null;
       if (!cat) {
-        const createRes = await this._request(API.categoryCreate(this.CATEGORY_NAME), { method: "PUT" });
-        if (createRes.status === 401 || createRes.status === 403) {
-          this._setSyncStatus("auth-required");
-          return null;
-        }
-        if (!createRes.ok) {
-          this._setSyncStatus("error");
-          return null;
-        }
+        const createRes = await fetch(API.categoryCreate(this.CATEGORY_NAME), { method: "PUT" });
+        if (!createRes.ok) return null;
         const created = await createRes.json();
         const catId = created?.category_id || created?.id;
         cat = catId ? { id: catId, name: this.CATEGORY_NAME, archives: [] } : null;
@@ -138,23 +113,14 @@ var SavedArchives = {
     try {
       const catId = this._catId || (await this._fetchOrCreateCategory())?.id;
       if (!catId) return;
-      const res = await this._request(API.categoryArchive(catId, arcid), { method: isSaved ? "PUT" : "DELETE" });
-      if (res.status === 401 || res.status === 403) {
-        this._setSyncStatus("auth-required");
-        return;
-      }
-      if (!res.ok) {
-        this._setSyncStatus("error");
-        return;
-      }
+      const res = await fetch(API.categoryArchive(catId, arcid), { method: isSaved ? "PUT" : "DELETE" });
+      if (!res.ok) return;
       const synced = new Set(this._getSyncedIds());
       if (isSaved) synced.add(String(arcid));
       else synced.delete(String(arcid));
       this._setSyncedIds([...synced]);
-      this._setSyncStatus("synced");
     } catch (err) {
       console.debug("Saved archive sync failed:", err);
-      this._setSyncStatus("error");
     }
   },
 
@@ -176,7 +142,6 @@ var SavedArchives = {
         }
       });
 
-      let authFailed = false;
       let writeFailed = false;
       const finalServerSet = new Set(serverIds);
 
@@ -184,9 +149,8 @@ var SavedArchives = {
         await Promise.all([
           ...toPushToServer.map(async (id) => {
             try {
-              const res = await this._request(API.categoryArchive(cat.id, id), { method: "PUT" });
-              if (res.status === 401 || res.status === 403) authFailed = true;
-              else if (!res.ok) writeFailed = true;
+              const res = await fetch(API.categoryArchive(cat.id, id), { method: "PUT" });
+              if (!res.ok) writeFailed = true;
               else finalServerSet.add(id);
             } catch {
               writeFailed = true;
@@ -194,9 +158,8 @@ var SavedArchives = {
           }),
           ...toDeleteFromServer.map(async (id) => {
             try {
-              const res = await this._request(API.categoryArchive(cat.id, id), { method: "DELETE" });
-              if (res.status === 401 || res.status === 403) authFailed = true;
-              else if (!res.ok) writeFailed = true;
+              const res = await fetch(API.categoryArchive(cat.id, id), { method: "DELETE" });
+              if (!res.ok) writeFailed = true;
               else finalServerSet.delete(id);
             } catch {
               writeFailed = true;
@@ -209,7 +172,7 @@ var SavedArchives = {
         const fetched = await Promise.all(
           toFetchFromServer.map(async (id) => {
             try {
-              const res = await this._request(API.archiveMetadata(id));
+              const res = await fetch(API.archiveMetadata(id));
               return res.ok ? await res.json() : null;
             } catch {
               return null;
@@ -235,17 +198,11 @@ var SavedArchives = {
         if (typeof syncSavedUI === "function") syncSavedUI();
       }
 
-      if (authFailed) {
-        this._setSyncStatus("auth-required");
-      } else if (writeFailed) {
-        this._setSyncStatus("error");
-      } else {
+      if (!writeFailed) {
         this._setSyncedIds([...finalServerSet]);
-        this._setSyncStatus("synced");
       }
     } catch (err) {
       console.debug("Saved archives server sync unavailable:", err);
-      this._setSyncStatus("error");
     }
   },
 
@@ -309,52 +266,4 @@ function diffSavedSync(localMap, serverArchiveIds, lastSyncedIds = []) {
     toPushToServer: localIds.filter((id) => id && !serverSet.has(id) && !syncedSet.has(id)),
     toRemoveFromLocal: localIds.filter((id) => id && !serverSet.has(id) && syncedSet.has(id))
   };
-}
-
-function syncSavedSyncStatus() {
-  const badge = document.getElementById("saved-sync-status");
-  const banner = document.getElementById("saved-sync-banner");
-  const keyBtn = document.getElementById("btn-saved-sync-key");
-  const status = SavedArchives._syncStatus;
-  if (keyBtn && typeof getApiKey === "function") {
-    keyBtn.textContent = getApiKey() ? "Sync Key ✓" : "Sync Key";
-  }
-  if (badge) {
-    badge.className = "badge sync-status-badge";
-    if (status === "synced") {
-      badge.textContent = "Synced";
-      badge.classList.add("synced");
-      badge.hidden = false;
-    } else if (status === "auth-required") {
-      badge.textContent = "Sync Key Required";
-      badge.classList.add("auth-required");
-      badge.hidden = false;
-    } else if (status === "error") {
-      badge.textContent = "Sync Error";
-      badge.classList.add("error");
-      badge.hidden = false;
-    } else {
-      badge.hidden = true;
-    }
-  }
-  if (banner) {
-    banner.hidden = status !== "auth-required";
-  }
-}
-
-function promptSavedSyncKey() {
-  if (typeof prompt !== "function" || typeof setApiKey !== "function") return;
-  const current = typeof getApiKey === "function" ? getApiKey() : "";
-  const input = prompt(
-    "Enter LANraragi API Key for cross-device Saved sync (leave empty to clear):",
-    current
-  );
-  if (input === null) return;
-  const saved = setApiKey(input);
-  SavedArchives._catId = null;
-  if (saved) {
-    SavedArchives.syncFromServer();
-  } else {
-    SavedArchives._setSyncStatus("auth-required");
-  }
 }
