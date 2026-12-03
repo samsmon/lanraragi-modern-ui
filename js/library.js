@@ -116,6 +116,52 @@ function renderGridSkeletons(count = 10) {
   mangaGrid.appendChild(fragment);
 }
 
+const SMART_ROMAN = { II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+
+function getSmartTitleParts(rawTitle) {
+  const raw = String(rawTitle || "").trim();
+  let s = raw.replace(/^(?:\s*(?:\[[^\]]*\]|\([^)]*\)))+\s*/, "").trim();
+  if (!s) s = raw;
+  s = s.replace(/\s*(?:\([^)]*\)|\[[^\]]*\])+\s*$/, "").trim() || s;
+
+  let order = 0;
+  let m;
+  if ((m = s.match(/(?:^|\s)[~-]?\s*(?:side\s*story|extra|omake|epilogue|afterword)\s*[~-]?\s*$/i))) {
+    order = 999999;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/[\s~-]+(?:part|pt\.?|vol\.?|v\.?|ch\.?|chapter|ep\.?|episode|#)\s*(\d+(?:\.\d+)?)\s*~?\s*$/i))) {
+    order = Number(m[1]) || 0;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/\s+(II|III|IV|V|VI|VII|VIII|IX|X)\s*$/))) {
+    order = SMART_ROMAN[m[1]] || 0;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/\s+(前編|上)\s*$/))) {
+    order = 1;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/\s+(中編|中)\s*$/))) {
+    order = 2;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/\s+(後編|下)\s*$/))) {
+    order = 3;
+    s = s.slice(0, m.index);
+  } else if ((m = s.match(/\s+(\d+(?:\.\d+)?)\s*$/))) {
+    order = Number(m[1]) || 0;
+    s = s.slice(0, m.index);
+  }
+
+  const base = (s.replace(/[\s\-:~.]+$/g, "").trim() || raw).toLowerCase();
+  return { base, order, raw };
+}
+
+function compareSmartTitle(a, b) {
+  const pa = getSmartTitleParts(a?.title);
+  const pb = getSmartTitleParts(b?.title);
+  const baseCmp = pa.base.localeCompare(pb.base, undefined, { numeric: true, sensitivity: "base" });
+  if (baseCmp !== 0) return baseCmp;
+  if (pa.order !== pb.order) return pa.order - pb.order;
+  return pa.raw.localeCompare(pb.raw, undefined, { numeric: true, sensitivity: "base" });
+}
+
 async function fetchArchives(pageNum = 1) {
   if (pageNum < 1) pageNum = 1;
   currentPageNum = pageNum;
@@ -139,16 +185,21 @@ async function fetchArchives(pageNum = 1) {
 
   try {
     const isClientPageSort = currentSortBy === "pagecount" && currentReadFilter !== "continue";
-    const url = isClientPageSort ? buildSearchUrl(0, -1) : buildSearchUrl(startRecord);
+    const isClientSmartSort = currentSortBy === "smart_title" && currentReadFilter !== "continue";
+    const isClientSort = isClientPageSort || isClientSmartSort;
+    const url = isClientSort ? buildSearchUrl(0, -1) : buildSearchUrl(startRecord);
     const res = await fetch(url, libraryAbortController ? { signal: libraryAbortController.signal } : undefined);
     const data = await res.json();
     if (reqToken !== libraryRequestToken) return;
 
     let allItems = data.data ?? [];
     let items;
-    if (isClientPageSort) {
+    if (isClientSort) {
       const dir = currentSortOrder === "asc" ? 1 : -1;
-      allItems = [...allItems].sort((a, b) => dir * ((Number(a.pagecount) || 0) - (Number(b.pagecount) || 0)));
+      allItems = [...allItems].sort((a, b) => isClientSmartSort
+        ? dir * compareSmartTitle(a, b)
+        : dir * ((Number(a.pagecount) || 0) - (Number(b.pagecount) || 0))
+      );
       totalRecords = allItems.length;
       totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
       items = allItems.slice(startRecord, startRecord + PAGE_SIZE);

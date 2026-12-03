@@ -14,7 +14,7 @@ function buildSearchUrl(start, limit = PAGE_SIZE) {
   const filter = normalizeQuery(parts.join(", "));
 
   const resume = currentReadFilter === "continue";
-  const sortBy = resume ? "lastread" : currentSortBy;
+  const sortBy = resume ? "lastread" : (currentSortBy === "smart_title" ? "title" : currentSortBy);
   const order = resume ? "desc" : currentSortOrder;
   let url = `${API.SEARCH}?start=${start}&length=${limit}&sortby=${sortBy}&order=${order}`;
   if (filter) url += `&filter=${encodeURIComponent(filter)}`;
@@ -51,7 +51,7 @@ function syncReadControls() {
 }
 
 function updateFilterToggle() {
-  const sortChanged = currentSortBy !== "date_added" || currentSortOrder !== "desc";
+  const sortChanged = currentSortBy !== "smart_title" || currentSortOrder !== "asc";
   const active = Boolean(currentLanguage || currentReadFilter || sortChanged);
   document.getElementById("filter-toggle-btn")?.classList.toggle("has-filter", active);
 }

@@ -5,8 +5,8 @@ const VALID_VIEWS = new Set(["library", "explore", "artists", "saved", "history"
 let currentView = "library";
 
 function getActiveSortParam() {
-  const by = typeof currentSortBy !== "undefined" ? currentSortBy : "date_added";
-  const order = typeof currentSortOrder !== "undefined" ? currentSortOrder : "desc";
+  const by = typeof currentSortBy !== "undefined" ? currentSortBy : "smart_title";
+  const order = typeof currentSortOrder !== "undefined" ? currentSortOrder : "asc";
   return `${by}:${order}`;
 }
 
@@ -40,7 +40,7 @@ function buildAppUrl(overrides = {}) {
   if (readVal) params.set("read", readVal);
 
   const sortVal = overrides.sort !== undefined ? overrides.sort : getActiveSortParam();
-  if (sortVal && sortVal !== "date_added:desc") params.set("sort", sortVal);
+  if (sortVal && sortVal !== "smart_title:asc") params.set("sort", sortVal);
 
   if (arcId) params.set("id", arcId);
   if (arcId && rp && Number(rp) >= 1) params.set("rp", String(Number(rp)));
