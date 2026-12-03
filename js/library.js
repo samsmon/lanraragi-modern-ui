@@ -162,6 +162,35 @@ function compareSmartTitle(a, b) {
   return pa.raw.localeCompare(pb.raw, undefined, { numeric: true, sensitivity: "base" });
 }
 
+async function fetchAllClientSortItems(signal) {
+  const hasFilter = Boolean(
+    (typeof currentSearch !== "undefined" && currentSearch) ||
+    (typeof currentLanguage !== "undefined" && currentLanguage) ||
+    (typeof currentFolder !== "undefined" && currentFolder) ||
+    (typeof currentReadFilter !== "undefined" && currentReadFilter)
+  );
+  if (!hasFilter) {
+    const res = await fetch(API.ARCHIVES, signal ? { signal } : undefined);
+    const data = await res.json();
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  }
+  const firstRes = await fetch(buildSearchUrl(0, 100), signal ? { signal } : undefined);
+  const firstData = await firstRes.json();
+  const items = [...(firstData.data ?? [])];
+  const total = Number(firstData.recordsFiltered ?? firstData.recordsTotal ?? items.length) || items.length;
+  if (total <= items.length || items.length === 0) return items;
+  const pageLen = items.length;
+  const offsets = [];
+  for (let s = pageLen; s < total; s += pageLen) offsets.push(s);
+  const rest = await Promise.all(
+    offsets.map((s) => fetch(buildSearchUrl(s, pageLen), signal ? { signal } : undefined).then((r) => r.json()))
+  );
+  rest.forEach((chunk) => {
+    if (Array.isArray(chunk?.data)) items.push(...chunk.data);
+  });
+  return items;
+}
+
 async function fetchArchives(pageNum = 1) {
   if (pageNum < 1) pageNum = 1;
   currentPageNum = pageNum;
@@ -187,12 +216,19 @@ async function fetchArchives(pageNum = 1) {
     const isClientPageSort = currentSortBy === "pagecount" && currentReadFilter !== "continue";
     const isClientSmartSort = currentSortBy === "smart_title" && currentReadFilter !== "continue";
     const isClientSort = isClientPageSort || isClientSmartSort;
-    const url = isClientSort ? buildSearchUrl(0, -1) : buildSearchUrl(startRecord);
-    const res = await fetch(url, libraryAbortController ? { signal: libraryAbortController.signal } : undefined);
-    const data = await res.json();
+    const signal = libraryAbortController ? libraryAbortController.signal : undefined;
+
+    let allItems = [];
+    let data = null;
+    if (isClientSort) {
+      allItems = await fetchAllClientSortItems(signal);
+    } else {
+      const res = await fetch(buildSearchUrl(startRecord), signal ? { signal } : undefined);
+      data = await res.json();
+      allItems = data.data ?? [];
+    }
     if (reqToken !== libraryRequestToken) return;
 
-    let allItems = data.data ?? [];
     let items;
     if (isClientSort) {
       const dir = currentSortOrder === "asc" ? 1 : -1;

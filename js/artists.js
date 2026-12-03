@@ -2,11 +2,11 @@
 // Dedicated Group-by-Artists Page (#view-artists: List & Random-Cover Cards)
 // =========================================================================
 const ARTISTS_MODE_KEY = "lrr_artists_view_mode";
-const ARTISTS_CARDS_BATCH = 48;
+const ARTISTS_PAGE_SIZE = 24;
 
 let artistsFilterQuery = "";
 let artistsViewMode = readArtistsViewMode();
-let artistsCardsLimit = ARTISTS_CARDS_BATCH;
+let artistsCurrentPage = 1;
 let artistWorksMap = new Map();
 let artistPickedWork = new Map();
 let artistWorksPromise = null;
@@ -30,7 +30,7 @@ function syncArtistsModeControls() {
 
 function setArtistsViewMode(mode) {
   artistsViewMode = mode === "cards" ? "cards" : "list";
-  artistsCardsLimit = ARTISTS_CARDS_BATCH;
+  artistsCurrentPage = 1;
   try {
     localStorage.setItem(ARTISTS_MODE_KEY, artistsViewMode);
   } catch (e) {
@@ -68,10 +68,11 @@ async function ensureArtistWorksMap() {
   if (artistWorksPromise) return artistWorksPromise;
   artistWorksPromise = (async () => {
     try {
-      const res = await fetch(`${API.SEARCH}?start=0&length=-1&sortby=title&order=asc`);
+      const res = await fetch(API.ARCHIVES);
       if (!res.ok) return artistWorksMap;
       const data = await res.json();
-      artistWorksMap = buildArtistWorksMap(data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.data || []);
+      artistWorksMap = buildArtistWorksMap(list);
     } catch (err) {
       console.warn("Failed to load artist works for cards:", err);
     }
@@ -99,9 +100,10 @@ function shuffleArtistCovers() {
   renderArtistsView();
 }
 
-function loadMoreArtistCards() {
-  artistsCardsLimit += ARTISTS_CARDS_BATCH;
+function goToArtistsPage(pageNum) {
+  artistsCurrentPage = Math.max(1, Number(pageNum) || 1);
   renderArtistsView();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function loadArtistsView() {
@@ -133,7 +135,7 @@ async function loadArtistsView() {
 
 function filterArtistsView(query) {
   artistsFilterQuery = String(query || "").toLowerCase().trim();
-  artistsCardsLimit = ARTISTS_CARDS_BATCH;
+  artistsCurrentPage = 1;
   renderArtistsView();
 }
 
@@ -199,15 +201,30 @@ function buildArtistCardHtml(item) {
   `;
 }
 
+function buildArtistsPaginationHtml(cur, total) {
+  if (total <= 1) return "";
+  const win = typeof getPaginationWindow === "function"
+    ? getPaginationWindow(cur, total)
+    : Array.from({ length: total }, (_, i) => i + 1);
+  const prevBtn = `<button type="button" class="btn btn-secondary btn-icon" ${cur <= 1 ? "disabled" : ""} onclick="goToArtistsPage(${cur - 1})" aria-label="Previous page">&lsaquo;</button>`;
+  const nextBtn = `<button type="button" class="btn btn-secondary btn-icon" ${cur >= total ? "disabled" : ""} onclick="goToArtistsPage(${cur + 1})" aria-label="Next page">&rsaquo;</button>`;
+  const pagesHtml = win.map((p) => {
+    if (p === "...") return `<span style="color: var(--muted); padding: 0 3px;">...</span>`;
+    const active = p === cur ? ' aria-current="page"' : "";
+    return `<button type="button" class="page-num-link"${active} onclick="goToArtistsPage(${p})">${p}</button>`;
+  }).join("");
+  return `<div class="artists-load-more-wrap" style="gap: 6px; flex-wrap: wrap;">${prevBtn}<div class="page-links-group">${pagesHtml}</div>${nextBtn}</div>`;
+}
+
 function renderArtistsCards(listEl, jumpBar, artists) {
   if (jumpBar) jumpBar.innerHTML = "";
-  const visible = artists.slice(0, artistsCardsLimit);
+  const totalPages = Math.max(1, Math.ceil(artists.length / ARTISTS_PAGE_SIZE));
+  if (artistsCurrentPage > totalPages) artistsCurrentPage = totalPages;
+  const start = (artistsCurrentPage - 1) * ARTISTS_PAGE_SIZE;
+  const visible = artists.slice(start, start + ARTISTS_PAGE_SIZE);
   const denseClass = typeof isDense !== "undefined" && isDense ? "grid-dense" : "grid-comfortable";
-  const remaining = artists.length - visible.length;
-  const loadMoreHtml = remaining > 0
-    ? `<div class="artists-load-more-wrap"><button type="button" class="btn btn-secondary" onclick="loadMoreArtistCards()">Load More (${remaining} remaining)</button></div>`
-    : "";
-  listEl.innerHTML = `<div class="grid-container ${denseClass}">${visible.map(buildArtistCardHtml).join("")}</div>${loadMoreHtml}`;
+  const paginationHtml = buildArtistsPaginationHtml(artistsCurrentPage, totalPages);
+  listEl.innerHTML = `${paginationHtml}<div class="grid-container ${denseClass}">${visible.map(buildArtistCardHtml).join("")}</div>${paginationHtml}`;
 }
 
 function renderArtistsView(fallbackStats = null) {

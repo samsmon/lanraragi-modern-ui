@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lanraragi-modern-v13';
+const CACHE_NAME = 'lanraragi-modern-v14';
 const SHELL_ASSETS = [
   './',
   './index.html',
