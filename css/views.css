@@ -203,3 +203,21 @@
   font-size: 11px;
   color: var(--muted);
 }
+.artists-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.artists-mode-switch {
+  padding: 2px;
+}
+.artists-mode-switch .tab-trigger {
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+.artists-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 8px 0;
+}

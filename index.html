@@ -89,9 +89,16 @@
             <h2 style="font-size: 16px; font-weight: 600; margin: 0;">Artists</h2>
             <span class="badge" id="artists-count-badge">0 artists</span>
           </div>
-          <div class="select-wrap select-wrap-compact">
-            <select id="artists-sort-select" class="select select-compact" onchange="renderArtistsView()"><option value="alpha">A - Z (Grouped)</option><option value="count">Most Works</option></select>
-            <svg aria-hidden="true" style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          <div class="artists-controls-row">
+            <div class="tabs-list artists-mode-switch" role="group" aria-label="Artists display mode">
+              <button type="button" class="tab-trigger active" id="artists-mode-list" onclick="setArtistsViewMode('list')">List</button>
+              <button type="button" class="tab-trigger" id="artists-mode-cards" onclick="setArtistsViewMode('cards')">Cards</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-compact" id="btn-artists-shuffle" onclick="shuffleArtistCovers()" hidden>Shuffle Covers</button>
+            <div class="select-wrap select-wrap-compact">
+              <select id="artists-sort-select" class="select select-compact" onchange="renderArtistsView()"><option value="alpha">A - Z (Grouped)</option><option value="count">Most Works</option></select>
+              <svg aria-hidden="true" style="width: 11px; height: 11px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
           </div>
         </div>
         <input type="text" id="artists-search-input" class="input" placeholder="Filter artists..." oninput="filterArtistsView(this.value)">
