@@ -75,7 +75,7 @@ function openDrawer(item, pushHistory = true) {
     actionButtonsHtml = buildReaderLinkHtml(item.arcid, 1, "btn btn-default", `<svg aria-hidden="true" style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Reading`);
   }
 
-  const newTabHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: null }) : `?id=${encodeURIComponent(item.arcid)}`);
+  const newTabHref = escapeHtml(typeof buildAppUrl === "function" ? buildAppUrl({ id: item.arcid, rp: lastPageNum }) : `?id=${encodeURIComponent(item.arcid)}&rp=${lastPageNum}`);
   const sheetContentEl = document.getElementById("sheet-content");
   const sheetEl = document.getElementById("sheet");
   const sheetBackdropEl = document.getElementById("sheet-backdrop");
@@ -96,7 +96,7 @@ function openDrawer(item, pushHistory = true) {
             <button type="button" id="drawer-save-btn" class="btn btn-outline btn-save-toggle${isSaved ? " active" : ""}" style="width: 100%;" aria-pressed="${isSaved}" onclick="toggleDrawerSave()">
               ${bookmarkIcon} ${isSaved ? "Saved" : "Save for Later"}
             </button>
-            <a href="${newTabHref}" target="_blank" rel="noopener" class="btn btn-outline" style="width: 100%;">
+            <a href="${newTabHref}" target="_blank" rel="opener" class="btn btn-outline" style="width: 100%;">
               <svg aria-hidden="true" style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               Open in New Tab
             </a>
